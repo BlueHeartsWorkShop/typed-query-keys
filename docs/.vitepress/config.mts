@@ -33,6 +33,7 @@ export default defineConfig({
   rewrites: { ':page.ko.md': 'ko/:page.md' },
 
   head: [
+    ['meta', { property: 'og:image', content: 'https://blueheartsworkshop.github.io/assets/notes/typed-query-keys/scope-prefix-tree.svg' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
     ['meta', { name: 'theme-color', content: '#233a78' }],
     ['meta', { name: 'author', content: 'BlueHeartsWorkShop' }],
