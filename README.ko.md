@@ -93,3 +93,9 @@ export function useUser(id: number) {
 ## 프로젝트
 
 [변경 이력](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CHANGELOG.ko.md) · [기여 안내](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CONTRIBUTING.md#%EA%B8%B0%EC%97%AC-%EC%95%88%EB%82%B4) · [보안 정책](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/SECURITY.md#%EB%B3%B4%EC%95%88-%EC%A0%95%EC%B1%85) · [MIT 라이선스](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/LICENSE)
+
+## 엔지니어링 노트
+
+설계 배경과 핵심 아키텍처 트레이드오프는 기술 블로그에서 자세히 다룹니다:
+
+- [크로스 Realm 정규화와 프리픽스 트리 기반 타입 안전 쿼리 키](https://blueheartsworkshop.github.io/notes/typed-query-keys-canonicalization.html)

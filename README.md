@@ -93,3 +93,9 @@ export function useUser(id: number) {
 ## Project
 
 [Changelog](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CHANGELOG.md) · [Contributing](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/SECURITY.md) · [MIT License](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/LICENSE)
+
+## Engineering Note
+
+Read the full architecture deep dive and design trade-offs on the engineering blog:
+
+- [Cross-Realm Canonicalization & Prefix-Tree Scoped Query Keys](https://blueheartsworkshop.github.io/notes/typed-query-keys-canonicalization.html)
