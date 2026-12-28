@@ -4,6 +4,8 @@ import createQueryKeys, {
   mergeQueryKeys,
   queryOptions,
   type InferQueryKey,
+  type NormalizedTuple,
+  type QueryAbortSignal,
   type QueryFnContext,
   type QueryKeyOptions,
 } from '../src'
@@ -73,6 +75,30 @@ describe('query key inference', () => {
     expectTypeOf<InferQueryKey<typeof options>>().toEqualTypeOf<readonly ['users', 42]>()
     expectTypeOf(queryOptions({ queryKey: createQueryKeys('users').one(7) }).queryKey)
       .toEqualTypeOf<readonly ['users', 7]>()
+  })
+
+  it('produces readonly tuples even from mutable tuple input', () => {
+    expectTypeOf<NormalizedTuple<[1, 'a'], 'preserve'>>().toEqualTypeOf<readonly [1, 'a']>()
+    expectTypeOf<NormalizedTuple<[1, 'a'], 'string'>>().toEqualTypeOf<readonly [string, 'a']>()
+    expectTypeOf<NormalizedTuple<[1, 'a'], 'preserve'>>().not.toExtend<unknown[]>()
+  })
+
+  it('returns a readonly literal queryKey tuple from queryOptions', () => {
+    const options = queryOptions({ queryKey: ['users', 42], staleTime: 1 })
+    expectTypeOf(options.queryKey).toEqualTypeOf<readonly ['users', 42]>()
+    expectTypeOf(options.queryKey).not.toExtend<unknown[]>()
+    expectTypeOf(options.staleTime).toEqualTypeOf<number>()
+
+    const assign = () => {
+      // @ts-expect-error queryKey is a readonly property
+      options.queryKey = ['users', 42]
+    }
+    expectTypeOf(assign).toBeFunction()
+  })
+
+  it('types signal as the ambient AbortSignal when one is declared', () => {
+    expectTypeOf<QueryAbortSignal>().toEqualTypeOf<AbortSignal>()
+    expectTypeOf<QueryFnContext['signal']>().toEqualTypeOf<AbortSignal | undefined>()
   })
 
   it('preserves a callback that receives a richer context from the consumer', () => {

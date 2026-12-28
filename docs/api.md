@@ -39,12 +39,13 @@ type KeyedOptions<TKey extends QueryKey> = {
 export function queryOptions<const TKey extends QueryKey, TOptions>(
   options: TOptions & KeyedOptions<TKey>,
   config?: { canonicalize?: boolean },
-): TOptions & { queryKey: TKey }
+): Omit<TOptions, 'queryKey'> & { readonly queryKey: TKey }
 ```
 
 - `createQueryKeys` and the default export are the same function. Options default to `normalizeIds: 'preserve'` and `canonicalize: true`. If supplied, the creator's return value is returned directly.
 - `mergeQueryKeys` freezes a shallow copy of the group record.
-- `canonicalizeKey` recursively copies arrays and plain objects, then freezes the outer key array. `canonicalizeValue` performs the same copy and optionally accepts a `WeakMap` used to track copies.
+- `canonicalizeKey` recursively copies arrays and plain objects, then deep-freezes those copies, including the outer key array. `canonicalizeValue` performs the same copy without freezing and optionally accepts a `WeakMap` used to track copies.
+- `canonicalizeKey`, the builder's `make`, and `queryOptions` (with either `canonicalize` setting) throw a `TypeError` when given a non-array key or parts list.
 - `matchesQueryKey` defaults to `exact: false` and `partialObjectMatch: true`. Exact matching takes precedence over partial object matching.
 - `queryOptions` preserves the precise `queryKey` type and extra options. It shallow-copies the options with a canonicalized key by default. With `{ canonicalize: false }` it returns the original options object. The consumer calls `queryFn` and supplies its context.
 
@@ -73,7 +74,7 @@ export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
   : T
 
 export type NormalizedTuple<Parts extends readonly unknown[], N extends NormalizeIdsMode> = {
-  [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
+  readonly [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
 }
 
 export interface QueryKeyBuilder<
@@ -107,12 +108,17 @@ export interface MatchQueryKeyOptions {
   partialObjectMatch?: boolean
 }
 
+export type QueryAbortSignal = typeof globalThis extends {
+  AbortSignal: abstract new (...args: never[]) => infer Signal
+}
+  ? Signal
+  : { readonly aborted: boolean; readonly reason?: unknown }
+
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey
-  readonly signal?: AbortSignal
+  readonly signal?: QueryAbortSignal
   readonly meta?: Record<string, unknown>
 }
-
 
 export type InferQueryKey<T> =
   T extends QueryKey ? T
@@ -121,6 +127,8 @@ export type InferQueryKey<T> =
   : T extends { readonly all: infer Key extends QueryKey } ? Key
   : never
 ```
+
+`QueryAbortSignal` is the environment's `AbortSignal` when one is declared (DOM, `@types/node`), and otherwise a minimal `{ aborted, reason }` shape.
 
 `InferQueryKey<T>` checks for a tuple, then recurses through a function's return type, then looks for `queryKey` and `all` in that order. It resolves to `never` when none applies.
 
@@ -138,6 +146,7 @@ import createQueryKeys, {
   type NormalizeIdsMode,
   type NormalizedPart,
   type NormalizedTuple,
+  type QueryAbortSignal,
   type QueryFnContext,
   type QueryKey,
   type QueryKeyBuilder,

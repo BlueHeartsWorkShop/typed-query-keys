@@ -22,6 +22,24 @@ describe('queryOptions', () => {
     expect(result.enabled).toBe(true)
   })
 
+  it('deeply freezes the canonical queryKey without freezing the input', () => {
+    const filters = { nested: { tags: ['a'] } }
+    const { queryKey } = queryOptions({ queryKey: ['users', filters] })
+    expect(Object.isFrozen(queryKey[1].nested)).toBe(true)
+    expect(Object.isFrozen(queryKey[1].nested.tags)).toBe(true)
+    expect(() => { queryKey[1].nested.tags.push('b') }).toThrow(TypeError)
+    expect(Object.isFrozen(filters.nested)).toBe(false)
+  })
+
+  it.each([true, false])('rejects a non-array queryKey (canonicalize: %s)', (canonicalize) => {
+    for (const queryKey of ['users', undefined, null, {}]) {
+      const call = () =>
+        queryOptions({ queryKey: queryKey as unknown as readonly unknown[] }, { canonicalize })
+      expect(call).toThrow(TypeError)
+      expect(call).toThrow('Expected queryKey to be an array')
+    }
+  })
+
   it('returns the original options when canonicalization is disabled', () => {
     const options = { queryKey: ['users', { z: 1, a: 2 }] as const }
     expect(queryOptions(options, { canonicalize: false })).toBe(options)

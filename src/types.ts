@@ -20,7 +20,7 @@ export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
   : T
 
 export type NormalizedTuple<Parts extends readonly unknown[], N extends NormalizeIdsMode> = {
-  [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
+  readonly [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
 }
 
 export interface QueryKeyBuilder<
@@ -54,16 +54,17 @@ export interface MatchQueryKeyOptions {
   partialObjectMatch?: boolean
 }
 
+// The environment's AbortSignal when one is declared (DOM, @types/node), otherwise a minimal shape.
+export type QueryAbortSignal = typeof globalThis extends {
+  AbortSignal: abstract new (...args: never[]) => infer Signal
+}
+  ? Signal
+  : { readonly aborted: boolean; readonly reason?: unknown }
+
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey
-  readonly signal?: AbortSignal
+  readonly signal?: QueryAbortSignal
   readonly meta?: Record<string, unknown>
-}
-
-export type QueryOptionsInput<TQueryFnData, TError, TData, TQueryKey extends QueryKey = QueryKey> = {
-  readonly queryKey: TQueryKey
-  readonly queryFn?: (context: QueryFnContext<TQueryKey>) => TQueryFnData | Promise<TQueryFnData>
-  readonly [key: string]: unknown
 }
 
 export type InferQueryKey<T> =

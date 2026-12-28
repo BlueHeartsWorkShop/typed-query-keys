@@ -18,13 +18,15 @@ function build<Prefix extends QueryKey, N extends NormalizeIdsMode>(
   function make<const Parts extends readonly QueryKeyPart[]>(
     parts: Parts,
   ): readonly [...Prefix, ...NormalizedTuple<Parts, N>] {
+    if (!Array.isArray(parts)) throw new TypeError('Expected parts to be an array')
     const normalized = parts.map((part) =>
       normalizeIds === 'string' && (typeof part === 'number' || typeof part === 'bigint')
         ? String(part)
         : part,
     ) as unknown as NormalizedTuple<Parts, N>
-    const key = [...prefix, ...normalized] as const
-    return canonicalize ? canonicalizeKey(key) : Object.freeze(key)
+    // The prefix is already canonical and frozen; only the new parts need processing.
+    const added = canonicalize ? canonicalizeKey(normalized) : normalized
+    return Object.freeze([...prefix, ...added] as const)
   }
 
   function nest<const SubTopic extends string>(
@@ -43,7 +45,7 @@ function build<Prefix extends QueryKey, N extends NormalizeIdsMode>(
     return creator ? creator(nested) : nested
   }
 
-  return {
+  const builder: QueryKeyBuilder<Prefix, N> = {
     all: prefix,
     topic: prefix,
     one: (id) => make([id]),
@@ -51,6 +53,7 @@ function build<Prefix extends QueryKey, N extends NormalizeIdsMode>(
     scope: (...parts) => build(make(parts), normalizeIds, canonicalize),
     nest,
   }
+  return Object.freeze(builder)
 }
 
 export function createQueryKeys<

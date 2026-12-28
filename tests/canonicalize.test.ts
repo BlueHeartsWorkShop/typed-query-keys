@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { canonicalizeKey, canonicalizeValue } from '../src'
 
@@ -35,6 +36,66 @@ describe('canonicalizeKey', () => {
     expect(result[2]).toBe(result)
     expect(Object.isFrozen(input)).toBe(false)
   })
+
+  it('sorts, clones, and deeply freezes plain objects from another realm', () => {
+    const foreign = runInNewContext('({ z: { y: 1, b: [{ d: 1, c: 2 }] }, a: 1 })') as {
+      z: { y: number; b: { d: number; c: number }[] }
+      a: number
+    }
+    expect(Object.getPrototypeOf(foreign)).not.toBe(Object.prototype)
+
+    const result = canonicalizeKey(['users', foreign])
+    expect(result[1]).not.toBe(foreign)
+    expect(Object.keys(result[1])).toEqual(['a', 'z'])
+    expect(Object.keys(result[1].z)).toEqual(['b', 'y'])
+    expect(Object.keys(result[1].z.b[0]!)).toEqual(['c', 'd'])
+    expect(Object.isFrozen(result[1].z.b[0])).toBe(true)
+    expect(Object.isFrozen(foreign)).toBe(false)
+  })
+
+  it('does not treat non-plain values from another realm as plain objects', () => {
+    const values = runInNewContext(
+      '[new Date(0), /a/, new Map(), new Set(), new (class Filter {})()]',
+    ) as object[]
+    const result = canonicalizeKey(values)
+    for (const [index, value] of values.entries()) {
+      expect(result[index]).toBe(value)
+      expect(Object.isFrozen(value)).toBe(false)
+    }
+  })
+
+  it('never freezes external instances nested inside a key', () => {
+    class Filter {
+      data = { page: 1 }
+    }
+    const values = [new Date(0), new Map(), new Set(), new Filter()] as const
+    const result = canonicalizeKey(['users', { values }])
+    expect(Object.isFrozen(result[1].values)).toBe(true)
+    for (const value of result[1].values) expect(Object.isFrozen(value)).toBe(false)
+    expect(Object.isFrozen((result[1].values[3] as Filter).data)).toBe(false)
+  })
+
+  it('deeply freezes circular structures without looping', () => {
+    const input: Record<string, unknown> = { list: [] }
+    input.self = input
+    ;(input.list as unknown[]).push(input, input.list)
+    const result = canonicalizeKey([input])
+    const object = result[0]
+    const list = object.list as unknown[]
+    expect(object.self).toBe(object)
+    expect(list[0]).toBe(object)
+    expect(list[1]).toBe(list)
+    for (const node of [result, object, list]) expect(Object.isFrozen(node)).toBe(true)
+  })
+
+  it.each(['users', 1, null, undefined, { 0: 'users', length: 1 }])(
+    'throws a TypeError for the non-array input %o',
+    (input) => {
+      const call = () => canonicalizeKey(input as unknown as readonly unknown[])
+      expect(call).toThrow(TypeError)
+      expect(call).toThrow('Expected queryKey to be an array')
+    },
+  )
 
   it('preserves null prototypes and treats __proto__ as an own property', () => {
     const input = Object.assign(Object.create(null) as Record<string, unknown>, {

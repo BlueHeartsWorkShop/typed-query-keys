@@ -13,12 +13,13 @@ type KeyedOptions<TKey extends QueryKey> = {
 export function queryOptions<const TKey extends QueryKey, TOptions>(
   options: TOptions & KeyedOptions<TKey>,
   { canonicalize = true }: { canonicalize?: boolean } = {},
-): TOptions & { queryKey: TKey } {
+): Omit<TOptions, 'queryKey'> & { readonly queryKey: TKey } {
   if (canonicalize) {
     return {
       ...options,
       queryKey: canonicalizeKey(options.queryKey),
     }
   }
+  if (!Array.isArray(options.queryKey)) throw new TypeError('Expected queryKey to be an array')
   return options
 }

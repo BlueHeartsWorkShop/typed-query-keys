@@ -8,6 +8,7 @@ export type {
   NormalizeIdsMode,
   NormalizedPart,
   NormalizedTuple,
+  QueryAbortSignal,
   QueryFnContext,
   QueryKey,
   QueryKeyBuilder,

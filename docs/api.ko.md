@@ -39,12 +39,13 @@ type KeyedOptions<TKey extends QueryKey> = {
 export function queryOptions<const TKey extends QueryKey, TOptions>(
   options: TOptions & KeyedOptions<TKey>,
   config?: { canonicalize?: boolean },
-): TOptions & { queryKey: TKey }
+): Omit<TOptions, 'queryKey'> & { readonly queryKey: TKey }
 ```
 
 - `createQueryKeys`와 기본 내보내기는 같은 함수입니다. 옵션의 기본값은 `normalizeIds: 'preserve'`와 `canonicalize: true`입니다. 생성 콜백을 전달하면 콜백의 반환값을 그대로 돌려줍니다.
 - `mergeQueryKeys`는 전달받은 그룹 레코드를 얕게 복사하고 동결합니다.
-- `canonicalizeKey`는 배열과 일반 객체를 재귀 복사하고 바깥 키 배열을 동결합니다. `canonicalizeValue`는 같은 복사를 수행하며, 선택적으로 복사 과정에서 사용하는 `WeakMap`을 전달받습니다.
+- `canonicalizeKey`는 배열과 일반 객체를 재귀 복사한 뒤, 바깥 키 배열을 포함한 복사본을 깊게 동결합니다. `canonicalizeValue`는 동결 없이 같은 복사를 수행하며, 선택적으로 복사 과정에서 사용하는 `WeakMap`을 전달받습니다.
+- `canonicalizeKey`, 빌더의 `make`, `queryOptions`(`canonicalize` 설정과 무관)는 배열이 아닌 키나 요소 목록을 받으면 `TypeError`를 던집니다.
 - `matchesQueryKey`의 기본값은 `exact: false`, `partialObjectMatch: true`입니다. 정확 일치는 객체의 부분 일치 설정보다 우선합니다.
 - `queryOptions`는 정확한 `queryKey` 타입과 추가 옵션을 유지합니다. 기본적으로 옵션을 얕게 복사하면서 키를 정규화합니다. `{ canonicalize: false }`를 전달하면 원래 옵션 객체를 반환합니다. 소비자가 `queryFn`을 호출하고 컨텍스트를 제공합니다.
 
@@ -73,7 +74,7 @@ export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
   : T
 
 export type NormalizedTuple<Parts extends readonly unknown[], N extends NormalizeIdsMode> = {
-  [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
+  readonly [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
 }
 
 export interface QueryKeyBuilder<
@@ -107,12 +108,17 @@ export interface MatchQueryKeyOptions {
   partialObjectMatch?: boolean
 }
 
+export type QueryAbortSignal = typeof globalThis extends {
+  AbortSignal: abstract new (...args: never[]) => infer Signal
+}
+  ? Signal
+  : { readonly aborted: boolean; readonly reason?: unknown }
+
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey
-  readonly signal?: AbortSignal
+  readonly signal?: QueryAbortSignal
   readonly meta?: Record<string, unknown>
 }
-
 
 export type InferQueryKey<T> =
   T extends QueryKey ? T
@@ -121,6 +127,8 @@ export type InferQueryKey<T> =
   : T extends { readonly all: infer Key extends QueryKey } ? Key
   : never
 ```
+
+`QueryAbortSignal`은 환경에 `AbortSignal`이 선언되어 있으면(DOM, `@types/node`) 그 타입이고, 없으면 최소 형태인 `{ aborted, reason }`입니다.
 
 `InferQueryKey<T>`는 튜플 자체, 함수의 반환 타입, `queryKey` 속성, `all` 속성 순으로 키를 찾습니다. 해당하는 형태가 없으면 `never`입니다.
 
@@ -138,6 +146,7 @@ import createQueryKeys, {
   type NormalizeIdsMode,
   type NormalizedPart,
   type NormalizedTuple,
+  type QueryAbortSignal,
   type QueryFnContext,
   type QueryKey,
   type QueryKeyBuilder,
