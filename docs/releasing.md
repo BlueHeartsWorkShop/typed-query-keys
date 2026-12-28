@@ -72,7 +72,7 @@ Because completed steps are detected, you can rerun a release that failed partwa
 
 ## Prereleases
 
-A tag containing `-` produces a GitHub prerelease. The publish command does not pass `--tag`, which current npm versions require for prerelease versions, so update the workflow before publishing one.
+A tag containing `-` automatically publishes to npm with `--tag next` and creates a GitHub prerelease.
 
 ## Troubleshooting
 

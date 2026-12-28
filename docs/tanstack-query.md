@@ -53,7 +53,7 @@ There are two helpers with the same name.
 | `queryOptions` from `@tanstack/react-query` | You use TanStack Query. It tags the key with the data type, so `getQueryData` and `setQueryData` infer it. |
 | `queryOptions` from `typed-query-keys` | You want options without a TanStack import. It canonicalizes the key and keeps its literal tuple type, but adds no data type tag. |
 
-With the standalone helper, `signal` is optional in the context type, and cache reads need an explicit type argument.
+With the standalone helper, `signal` is required and typed as `QueryAbortSignal` (the ambient `AbortSignal` when available, otherwise `{ readonly aborted: boolean; readonly reason?: unknown }`), and cache reads need an explicit type argument.
 
 ```ts
 import { useQuery, useQueryClient } from '@tanstack/react-query'

@@ -44,7 +44,7 @@ The default `normalizeIds: 'preserve'` keeps the value and its type, so `42` and
 
 ## Immutability
 
-Generated outer tuples are frozen, including builder prefixes. With the default `canonicalize: true`, arrays and plain objects in a generated key are copied recursively. Treat nested values as immutable after construction. They remain mutable at runtime, and special objects such as `Date` keep their original reference. With `canonicalize: false`, nested arrays and objects also keep their references.
+Generated outer tuples are frozen, including builder prefixes. With the default `canonicalize: true`, arrays and plain objects in a generated key are copied recursively and deeply frozen at runtime (leaving caller inputs untouched), while preserved non-plain references (`Date`, `RegExp`, `Map`, `Set`, class instances) remain mutable. With `canonicalize: false`, nested arrays and objects keep their original mutable references.
 
 `mergeQueryKeys({ projects, users })` freezes a shallow copy of the group record. Group values keep their identity, and their names stay as supplied. Creator return values follow the callback's own mutability.
 

@@ -1,10 +1,17 @@
 # 변경 이력
 
-[English](./CHANGELOG.md)
+[English](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CHANGELOG.md)
 
 이 프로젝트의 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전 관리는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
 ## [미출시]
+
+## [0.1.3] - 2026-12-28
+
+### 수정
+
+- 영문·한국어 문서(`docs/api`, `docs/tanstack-query`, `docs/guide`, `docs/releasing`)를 실제 런타임 및 타입 동작과 일치하도록 동기화했습니다: 필수 `QueryFnContext.signal`, 최신 `queryOptions` 오버로드(이전 `KeyedOptions` 제거), `canonicalize: true` 시 깊은 동결 불변성, 프리릴리스 자동 `--tag next` 게시.
+- npmjs.com 렌더링을 위해 `CHANGELOG.ko.md`의 언어 전환 링크를 절대 GitHub URL로 변경했습니다.
 
 ## [0.1.2] - 2026-12-28
 

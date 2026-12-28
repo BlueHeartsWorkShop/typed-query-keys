@@ -72,7 +72,7 @@ git push origin v1.2.3
 
 ## 프리릴리스
 
-`-`가 포함된 태그는 GitHub prerelease로 생성됩니다. 현재 게시 명령에는 `--tag`가 없는데 최신 npm은 프리릴리스 버전에 이를 요구하므로, 프리릴리스를 게시하기 전에 워크플로를 수정하세요.
+`-`가 포함된 태그는 자동으로 `--tag next`와 함께 npm에 게시되고 GitHub prerelease로 생성됩니다.
 
 ## 문제 해결
 

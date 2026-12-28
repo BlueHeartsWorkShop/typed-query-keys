@@ -4,7 +4,7 @@
 
 ## Functions
 
-These signatures include the public overloads and the internal `KeyedOptions` type used by the public signature.
+These signatures match the public overloads exported from `src/query-options.ts`.
 
 ```ts
 export function createQueryKeys<
@@ -31,15 +31,73 @@ export function matchesQueryKey(
   options?: MatchQueryKeyOptions,
 ): boolean
 
-type KeyedOptions<TKey extends QueryKey> = {
-  queryKey: TKey
-  queryFn?: { callback(context: QueryFnContext<NoInfer<TKey>>): unknown }['callback']
-}
+type ReadonlyQueryKey<TKey extends QueryKey> = TKey extends unknown[] ? readonly [...TKey] : TKey
 
-export function queryOptions<const TKey extends QueryKey, TOptions>(
-  options: TOptions & KeyedOptions<TKey>,
-  config?: { canonicalize?: boolean },
-): Omit<TOptions, 'queryKey'> & { readonly queryKey: TKey }
+type InlineQueryFn<TKey extends QueryKey> = (
+  context: QueryFnContext<NoInfer<ReadonlyQueryKey<TKey>>>,
+) => unknown
+
+type IsValidReusableQueryFnMember<TFn, TKey extends QueryKey> =
+  TFn extends symbol | undefined
+    ? true
+    : TFn extends (context: infer TContext) => unknown
+      ? TContext extends { readonly queryKey: infer TExpectedKey extends QueryKey }
+        ? TKey extends TExpectedKey
+          ? 'signal' extends keyof TContext
+            ? TContext extends { readonly signal?: infer TSignal }
+              ? QueryAbortSignal extends TSignal
+                ? true
+                : false
+              : false
+            : true
+          : false
+        : false
+      : false
+
+type ValidateReusableQueryFn<TQueryFn, TKey extends QueryKey> =
+  false extends IsValidReusableQueryFnMember<TQueryFn, TKey>
+    ? { readonly queryFn: never }
+    : unknown
+
+type PreserveQueryFn<TOptions> = TOptions extends unknown
+  ? 'queryFn' extends keyof TOptions
+    ? TOptions extends { queryFn: infer F }
+      ? { readonly queryFn: F }
+      : TOptions extends { queryFn?: infer F }
+        ? { readonly queryFn?: F }
+        : unknown
+    : unknown
+  : never
+
+export function queryOptions<
+  const TKey extends QueryKey,
+  TOptions,
+  const TQueryFn extends InlineQueryFn<TKey> | symbol | undefined =
+    | InlineQueryFn<TKey>
+    | symbol
+    | undefined,
+>(
+  options: TOptions & {
+    queryKey: TKey
+    queryFn?: TQueryFn
+  },
+  config?: { canonicalize?: boolean | undefined },
+): Omit<TOptions, 'queryKey' | 'queryFn'> & { readonly queryKey: ReadonlyQueryKey<TKey> } & PreserveQueryFn<TOptions>
+
+export function queryOptions<
+  const TKey extends QueryKey,
+  TOptions,
+  const TQueryFn extends ((context: never) => unknown) | symbol | undefined =
+    | ((context: never) => unknown)
+    | symbol
+    | undefined,
+>(
+  options: TOptions & {
+    queryKey: TKey
+    queryFn?: TQueryFn
+  } & ValidateReusableQueryFn<TQueryFn, NoInfer<ReadonlyQueryKey<TKey>>>,
+  config?: { canonicalize?: boolean | undefined },
+): Omit<TOptions, 'queryKey' | 'queryFn'> & { readonly queryKey: ReadonlyQueryKey<TKey> } & PreserveQueryFn<TOptions>
 ```
 
 - `createQueryKeys` and the default export are the same function. Options default to `normalizeIds: 'preserve'` and `canonicalize: true`. If supplied, the creator's return value is returned directly.
@@ -116,8 +174,8 @@ export type QueryAbortSignal = typeof globalThis extends {
 
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey
-  readonly signal?: QueryAbortSignal
-  readonly meta?: Record<string, unknown>
+  readonly signal: QueryAbortSignal
+  readonly meta?: Record<string, unknown> | undefined
 }
 
 export type InferQueryKey<T> =

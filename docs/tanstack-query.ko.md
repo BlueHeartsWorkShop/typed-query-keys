@@ -53,7 +53,7 @@ export const userListOptions = (filter: UserFilter) =>
 | `@tanstack/react-query`의 `queryOptions` | TanStack Query를 사용할 때. 키에 데이터 타입을 표시하므로 `getQueryData`와 `setQueryData`가 타입을 추론합니다. |
 | `typed-query-keys`의 `queryOptions` | TanStack 가져오기 없이 옵션을 만들 때. 키를 정규화하고 리터럴 튜플 타입을 유지하지만 데이터 타입 표시는 추가하지 않습니다. |
 
-독립 헬퍼를 사용하면 컨텍스트 타입의 `signal`이 선택 속성이고, 캐시를 읽을 때 타입 인수를 직접 지정해야 합니다.
+독립 헬퍼를 사용하면 컨텍스트 타입의 `signal`은 필수 속성으로 `QueryAbortSignal`(환경에 `AbortSignal`이 있으면 그 타입, 없으면 `{ readonly aborted: boolean; readonly reason?: unknown }`)로 지정되며, 캐시를 읽을 때 타입 인수를 직접 지정해야 합니다.
 
 ```ts
 import { useQuery, useQueryClient } from '@tanstack/react-query'

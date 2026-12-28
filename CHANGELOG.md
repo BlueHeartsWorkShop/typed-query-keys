@@ -1,10 +1,17 @@
 # Changelog
 
-[한국어](./CHANGELOG.ko.md)
+[한국어](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CHANGELOG.ko.md)
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.1.3] - 2026-12-28
+
+### Fixed
+
+- Synced bilingual documentation (`docs/api`, `docs/tanstack-query`, `docs/guide`, `docs/releasing`) with actual runtime and type behavior: required `QueryFnContext.signal`, updated `queryOptions` overloads (removing stale `KeyedOptions`), deep-freeze immutability under `canonicalize: true`, and automatic `--tag next` prerelease publishing.
+- Converted language-switch link in `CHANGELOG.md` to an absolute GitHub URL for npmjs.com rendering.
 
 ## [0.1.2] - 2026-12-28
 
