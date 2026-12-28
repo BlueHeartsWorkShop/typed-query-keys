@@ -1,7 +1,5 @@
-import { enumerableKeys, isPlainObject } from './canonicalize'
+import { enumerableKeys, isPlainArray, isPlainObject } from './canonicalize'
 import type { MatchQueryKeyOptions, QueryKey } from './types'
-
-type ActivePairs = WeakMap<object, WeakSet<object>>
 
 // Like Object.is, but treats -0 and +0 as equal.
 function sameValueZero(left: unknown, right: unknown): boolean {
@@ -10,15 +8,23 @@ function sameValueZero(left: unknown, right: unknown): boolean {
 
 const dateTime = Date.prototype.getTime
 const regExpSource = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source')!.get!
-const regExpFlags = Object.getOwnPropertyDescriptor(RegExp.prototype, 'flags')!.get!
+const regExpFlagGetters = [
+  'hasIndices',
+  'global',
+  'ignoreCase',
+  'multiline',
+  'dotAll',
+  'unicode',
+  'unicodeSets',
+  'sticky',
+]
+  .map((name) => Object.getOwnPropertyDescriptor(RegExp.prototype, name)?.get)
+  .filter((getter): getter is (this: RegExp) => boolean => typeof getter === 'function')
 
-// instanceof or the tag admits a candidate (the tag covers other realms); the built-in
-// internal-slot check then rejects objects that merely claim to be a Date or RegExp.
+// Internal-slot brand checks work across realms and ignore Symbol.toStringTag spoofing.
 function isDate(value: unknown): value is Date {
+  if (value === null || typeof value !== 'object') return false
   try {
-    if (!(value instanceof Date) && Object.prototype.toString.call(value) !== '[object Date]') {
-      return false
-    }
     dateTime.call(value)
     return true
   } catch {
@@ -27,10 +33,10 @@ function isDate(value: unknown): value is Date {
 }
 
 function isRegExp(value: unknown): value is RegExp {
+  if (value === null || typeof value !== 'object' || !Object.hasOwn(value, 'lastIndex')) {
+    return false
+  }
   try {
-    if (!(value instanceof RegExp) && Object.prototype.toString.call(value) !== '[object RegExp]') {
-      return false
-    }
     regExpSource.call(value)
     return true
   } catch {
@@ -38,18 +44,19 @@ function isRegExp(value: unknown): value is RegExp {
   }
 }
 
-function compareContainers(
-  value: object,
-  pattern: object,
-  partial: boolean,
-  match: (left: unknown, right: unknown) => boolean,
-): boolean {
-  const patternKeys = enumerableKeys(pattern)
-  if (!partial && enumerableKeys(value).length !== patternKeys.length) return false
-  return patternKeys.every((key) =>
-    Object.prototype.propertyIsEnumerable.call(value, key) &&
-    match(Reflect.get(value, key), Reflect.get(pattern, key)),
-  )
+function sameRegExpFlags(left: RegExp, right: RegExp): boolean {
+  for (const getter of regExpFlagGetters) {
+    if (getter.call(left) !== getter.call(right)) return false
+  }
+  return true
+}
+
+function isArrayIndex(key: PropertyKey, length: number): number {
+  if (typeof key !== 'string') return -1
+  const index = Number(key)
+  return Number.isInteger(index) && index >= 0 && index < length && String(index) === key
+    ? index
+    : -1
 }
 
 export function matchesQueryKey(
@@ -57,43 +64,75 @@ export function matchesQueryKey(
   prefix: QueryKey,
   { exact = false, partialObjectMatch = true }: MatchQueryKeyOptions = {},
 ): boolean {
-  if (!Array.isArray(queryKey) || !Array.isArray(prefix)) return false
-  if (exact ? queryKey.length !== prefix.length : queryKey.length < prefix.length) return false
+  if (!isPlainArray(queryKey) || !isPlainArray(prefix)) return false
+  const prefixLength = prefix.length
+  if (exact ? queryKey.length !== prefixLength : queryKey.length < prefixLength) return false
 
-  const active: ActivePairs = new WeakMap()
+  const stack: Array<[unknown, unknown]> = []
 
-  function match(value: unknown, pattern: unknown): boolean {
-    if (sameValueZero(value, pattern)) return true
+  // Iterate own enumerable keys only so huge sparse arrays match in O(own keys).
+  let prefixIndexCount = 0
+  for (const key of enumerableKeys(prefix)) {
+    const index = isArrayIndex(key, prefixLength)
+    if (index >= 0) prefixIndexCount++
+    if (!Object.prototype.propertyIsEnumerable.call(queryKey, key)) return false
+    stack.push([Reflect.get(queryKey, key), Reflect.get(prefix, key)])
+  }
+
+  let queryKeyPrefixIndexCount = 0
+  for (const key of enumerableKeys(queryKey)) {
+    const index = isArrayIndex(key, queryKey.length)
+    if (index >= 0) {
+      if (index < prefixLength) queryKeyPrefixIndexCount++
+    } else if (!Object.prototype.propertyIsEnumerable.call(prefix, key)) {
+      return false
+    }
+  }
+  if (queryKeyPrefixIndexCount !== prefixIndexCount) return false
+
+  // Coinductive pair-visitation handles cycles and prevents exponential blowup on diamond DAGs.
+  const visited = new WeakMap<object, WeakSet<object>>()
+
+  while (stack.length > 0) {
+    const [value, pattern] = stack.pop()!
+    if (sameValueZero(value, pattern)) continue
+
     if (isDate(value) && isDate(pattern)) {
-      return sameValueZero(dateTime.call(value), dateTime.call(pattern))
+      if (!sameValueZero(dateTime.call(value), dateTime.call(pattern))) return false
+      continue
     }
     if (isRegExp(value) && isRegExp(pattern)) {
-      return regExpSource.call(value) === regExpSource.call(pattern) &&
-        regExpFlags.call(value) === regExpFlags.call(pattern)
+      if (
+        regExpSource.call(value) !== regExpSource.call(pattern) ||
+        !sameRegExpFlags(value, pattern)
+      ) {
+        return false
+      }
+      continue
     }
 
-    const bothArrays = Array.isArray(value) && Array.isArray(pattern)
+    const bothArrays = isPlainArray(value) && isPlainArray(pattern)
     if (bothArrays && value.length !== pattern.length) return false
     if (!bothArrays && !(isPlainObject(value) && isPlainObject(pattern))) return false
 
-    let patterns = active.get(value)
-    if (patterns?.has(pattern)) return true
-    if (!patterns) {
-      patterns = new WeakSet()
-      active.set(value, patterns)
+    const objValue = value as object
+    const objPattern = pattern as object
+    let seenPatterns = visited.get(objValue)
+    if (seenPatterns?.has(objPattern)) continue
+    if (!seenPatterns) {
+      seenPatterns = new WeakSet()
+      visited.set(objValue, seenPatterns)
     }
+    seenPatterns.add(objPattern)
 
-    patterns.add(pattern)
-    try {
-      return compareContainers(value, pattern, !bothArrays && !exact && partialObjectMatch, match)
-    } finally {
-      patterns.delete(pattern)
+    const partial = !bothArrays && !exact && partialObjectMatch
+    const patternKeys = enumerableKeys(objPattern)
+    if (!partial && enumerableKeys(objValue).length !== patternKeys.length) return false
+    for (const key of patternKeys) {
+      if (!Object.prototype.propertyIsEnumerable.call(objValue, key)) return false
+      stack.push([Reflect.get(objValue, key), Reflect.get(objPattern, key)])
     }
   }
 
-  for (let index = 0; index < prefix.length; index++) {
-    if (Object.hasOwn(queryKey, index) !== Object.hasOwn(prefix, index)) return false
-    if (!match(queryKey[index], prefix[index])) return false
-  }
   return true
 }

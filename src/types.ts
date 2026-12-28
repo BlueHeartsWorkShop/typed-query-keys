@@ -8,10 +8,26 @@ export type QueryKey = readonly unknown[]
 
 export type NormalizeIdsMode = 'preserve' | 'string'
 
-export type QueryKeyOptions<N extends NormalizeIdsMode = 'preserve'> = {
-  normalizeIds?: N
-  canonicalize?: boolean
-}
+export type ResolvedNormalizeIdsMode<N extends NormalizeIdsMode | undefined> =
+  N extends undefined ? 'preserve' : N
+
+export type QueryKeyOptions<N extends NormalizeIdsMode | undefined = 'preserve'> = [N] extends [
+  'string',
+]
+  ? ['string'] extends [N]
+    ? { normalizeIds: 'string'; canonicalize?: boolean | undefined }
+    : { normalizeIds?: N; canonicalize?: boolean | undefined }
+  : { normalizeIds?: N; canonicalize?: boolean | undefined }
+
+export type ExtractNormalizeIdsMode<TOptions> = TOptions extends undefined
+  ? 'preserve'
+  : TOptions extends { readonly normalizeIds: infer N }
+    ? ResolvedNormalizeIdsMode<Extract<N, NormalizeIdsMode | undefined>>
+    : TOptions extends { readonly normalizeIds?: infer N }
+      ? 'normalizeIds' extends keyof TOptions
+        ? ResolvedNormalizeIdsMode<Extract<N, NormalizeIdsMode | undefined> | undefined>
+        : 'preserve'
+      : 'preserve'
 
 export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
   ? T extends number | bigint
@@ -50,8 +66,8 @@ export type QueryKeyCreator<Prefix extends QueryKey, T, N extends NormalizeIdsMo
   (builder: QueryKeyBuilder<Prefix, N>) => T
 
 export interface MatchQueryKeyOptions {
-  exact?: boolean
-  partialObjectMatch?: boolean
+  exact?: boolean | undefined
+  partialObjectMatch?: boolean | undefined
 }
 
 // The environment's AbortSignal when one is declared (DOM, @types/node), otherwise a minimal shape.
@@ -63,8 +79,8 @@ export type QueryAbortSignal = typeof globalThis extends {
 
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey
-  readonly signal?: QueryAbortSignal
-  readonly meta?: Record<string, unknown>
+  readonly signal: QueryAbortSignal
+  readonly meta?: Record<string, unknown> | undefined
 }
 
 export type InferQueryKey<T> =

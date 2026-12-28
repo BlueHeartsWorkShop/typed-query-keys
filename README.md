@@ -3,21 +3,22 @@
 [![CI](https://github.com/BlueHeartsWorkShop/typed-query-keys/actions/workflows/ci.yml/badge.svg)](https://github.com/BlueHeartsWorkShop/typed-query-keys/actions/workflows/ci.yml)
 [![Docs](https://github.com/BlueHeartsWorkShop/typed-query-keys/actions/workflows/docs.yml/badge.svg)](https://blueheartsworkshop.github.io/typed-query-keys/)
 [![npm version](https://img.shields.io/npm/v/typed-query-keys)](https://www.npmjs.com/package/typed-query-keys)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](https://www.npmjs.com/package/typed-query-keys?activeTab=dependencies)
 
-[한국어](./README.ko.md) · [Documentation](https://blueheartsworkshop.github.io/typed-query-keys/)
+[한국어](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/README.ko.md) · [Documentation](https://blueheartsworkshop.github.io/typed-query-keys/)
 
-Build, canonicalize, and match hierarchical query keys in TypeScript with zero runtime dependencies. The package ships ESM and CommonJS builds with TypeScript declarations.
+Build, canonicalize, and match hierarchical query keys in TypeScript with **zero runtime dependencies** and **zero peer dependencies** (~2.8 kB gzipped ESM, framework-agnostic). Ships dual ESM and CommonJS builds with TypeScript declarations.
 
-- Infer readonly literal tuples from topics, IDs, and filters.
-- Reuse scoped and nested prefixes to invalidate related cache entries.
-- Optionally normalize numeric IDs to strings and canonicalize arrays and plain objects.
-- Compare keys with a standalone matcher and reuse them across TanStack Query v5.
+- Infer readonly literal tuples from topics, IDs, and filters without repeating `as const`.
+- Reuse scoped and nested prefixes (`nest`, `scope`, `.all`) to invalidate related cache entries.
+- Optionally normalize numeric/`bigint` IDs to strings and canonically sort & deep-freeze plain objects and arrays.
+- Compare keys outside any query client with `matchesQueryKey` (iterative, cross-realm safe, cycle/DAG safe).
+- Works with TanStack Query v5 (React, Vue, Solid, Svelte, Angular), SWR, or custom caches.
 
 ## Install
 
-Requires Node.js 20 or later. The examples use TypeScript 5.7 or later.
+Requires **Node.js >= 20** and **TypeScript >= 5.4** (`lib: ES2022`).
 
 ```sh
 pnpm add typed-query-keys
@@ -36,9 +37,22 @@ users.make(['list', { active: true }])  // readonly ['users', 'list', { readonly
 users.all                               // readonly ['users']
 ```
 
+## Why `typed-query-keys`?
+
+| | `typed-query-keys` | Manual `as const` | `@lukemorales/query-key-factory` | `react-query-kit` |
+| --- | --- | --- | --- | --- |
+| **Runtime / peer deps** | `0` / None | `0` / None | `0` / TanStack Query | `0` / React + TanStack |
+| **Framework-agnostic** | Yes | Yes | TanStack Query | React only |
+| **No `as const` boilerplate** | Yes | No | Yes | Yes |
+| **Deep-frozen canonical keys** | Built-in | Manual | No | No |
+| **Standalone prefix matcher** | `matchesQueryKey` | Manual | TanStack filters | TanStack filters |
+| **Generates hooks** | No | No | No | Yes |
+
+See the full [Comparison guide](https://blueheartsworkshop.github.io/typed-query-keys/comparison) (including TanStack Query v5 `queryOptions`, `tRPC`/`ts-rest`, SWR, semantic matrix, and migration guides).
+
 ## TanStack Query v5
 
-Pass the builder's key to TanStack Query's own `queryOptions` to share options between hooks and cache methods. Use JSON-serializable values in keys with the default hash.
+Pass the builder's key to TanStack Query's own `queryOptions` to share options between hooks and cache methods while keeping `DataTag` inference. Use JSON-serializable values in keys with the default hash (or enable `normalizeIds: 'string'` for `bigint` IDs).
 
 ```ts
 import { queryOptions as tanstackOptions, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -73,9 +87,9 @@ export function useUser(id: number) {
 | [TanStack Query v5](https://blueheartsworkshop.github.io/typed-query-keys/tanstack-query) | Hooks, cache operations, and SSR |
 | [Canonicalization and Matching](https://blueheartsworkshop.github.io/typed-query-keys/canonicalization-and-matching) | Copy behavior and match semantics |
 | [API Reference](https://blueheartsworkshop.github.io/typed-query-keys/api) | Complete function and type signatures |
-| [Comparison](https://blueheartsworkshop.github.io/typed-query-keys/comparison) | Manual keys and other libraries |
+| [Comparison](https://blueheartsworkshop.github.io/typed-query-keys/comparison) | Manual keys, TanStack v5, key factories, RPC, SWR & migration |
 | [Releasing](https://blueheartsworkshop.github.io/typed-query-keys/releasing) | OIDC Trusted Publishing |
 
 ## Project
 
-[Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Security policy](./SECURITY.md) · [MIT License](./LICENSE)
+[Changelog](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CHANGELOG.md) · [Contributing](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/SECURITY.md) · [MIT License](https://github.com/BlueHeartsWorkShop/typed-query-keys/blob/main/LICENSE)

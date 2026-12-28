@@ -48,6 +48,63 @@ describe('createQueryKeys', () => {
     expect(Object.keys(key[1])).toEqual(['z', 'a'])
     expect(Object.isFrozen(key)).toBe(true)
   })
+
+  it('preserves sparse array holes in make without materializing them', () => {
+    for (const canonicalize of [true, false]) {
+      const users = createQueryKeys('users', { canonicalize })
+      // eslint-disable-next-line no-sparse-arrays
+      const sparse = [1, , 3]
+      const key = users.make(sparse)
+      expect(key.length).toBe(4)
+      expect(key[0]).toBe('users')
+      expect(key[1]).toBe(1)
+      expect(Object.hasOwn(key, 2)).toBe(false)
+      expect(key[3]).toBe(3)
+      expect(Object.isFrozen(key)).toBe(true)
+
+      const big = new Array<string>(100_000)
+      big[0] = 'x'
+      const bigKey = users.make(big)
+      expect(bigKey.length).toBe(100_001)
+      expect(bigKey[1]).toBe('x')
+      expect(Object.hasOwn(bigKey, 50_000)).toBe(false)
+    }
+
+    // Even max-size sparse arrays run in O(own enumerable keys) and ignore non-enumerable indices.
+    const huge = new Array<string>(50_000_000)
+    const start = performance.now()
+    const hugeKey = createQueryKeys('u').make(huge)
+    expect(hugeKey.length).toBe(50_000_001)
+    expect(performance.now() - start).toBeLessThan(100)
+
+    const hidden = new Array<string>(1)
+    Object.defineProperty(hidden, 0, { value: 'secret', enumerable: false })
+    const hiddenKey = createQueryKeys('users').make(hidden)
+    expect(Object.hasOwn(hiddenKey, 1)).toBe(false)
+
+    // Custom Array subclasses with hostile map/Symbol.species cannot hijack make().
+    class HostileArray extends Array<string> {
+      override map(): never {
+        throw new Error('map should not be called')
+      }
+    }
+    const hostile = new HostileArray('a', 'b')
+    expect(createQueryKeys('users').make(hostile)).toEqual(['users', 'a', 'b'])
+
+    // Overflow beyond 2^32 - 1 throws RangeError cleanly.
+    const maxLen = new Array<string>(0xffff_ffff)
+    expect(() => createQueryKeys('users').make(maxLen)).toThrow(RangeError)
+  })
+
+  it('rejects non-string topics, subTopics, and non-object mergeQueryKeys inputs', () => {
+    for (const bad of [123, null, undefined, {}, []]) {
+      expect(() => createQueryKeys(bad as never)).toThrow(TypeError)
+      expect(() => createQueryKeys('users').nest(bad as never)).toThrow(TypeError)
+    }
+    for (const bad of [null, undefined, 'users', 123, []]) {
+      expect(() => mergeQueryKeys(bad as never)).toThrow(TypeError)
+    }
+  })
 })
 
 describe('deep immutability', () => {

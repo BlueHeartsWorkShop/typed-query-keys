@@ -113,4 +113,74 @@ describe('matchesQueryKey', () => {
     right.value = 2
     expect(matchesQueryKey([left], [right])).toBe(false)
   })
+
+  it('avoids exponential blowup on diamond DAGs and stack overflow on deep chains', () => {
+    let leftDag: Record<string, unknown> = { leaf: 1 }
+    let rightDag: Record<string, unknown> = { leaf: 1 }
+    for (let i = 0; i < 30; i++) {
+      leftDag = { l: leftDag, r: leftDag }
+      rightDag = { l: rightDag, r: rightDag }
+    }
+    const start = performance.now()
+    expect(matchesQueryKey([leftDag], [rightDag], { exact: true })).toBe(true)
+    expect(performance.now() - start).toBeLessThan(100)
+
+    let leftChain: Record<string, unknown> = { leaf: 1 }
+    let rightChain: Record<string, unknown> = { leaf: 1 }
+    for (let i = 0; i < 5000; i++) {
+      leftChain = { next: leftChain }
+      rightChain = { next: rightChain }
+    }
+    expect(matchesQueryKey([leftChain], [rightChain], { exact: true })).toBe(true)
+  })
+
+  it('matches foreign-realm plain objects with Symbol.toStringTag and checks outer array extra keys in exact mode', () => {
+    const foreign = runInNewContext('({ [Symbol.toStringTag]: "Filter", z: 1, a: 2 })')
+    const local = { [Symbol.toStringTag]: 'Filter', a: 2, z: 1 }
+    expect(matchesQueryKey([foreign], [local], { exact: true })).toBe(true)
+
+    const o1 = Object.assign(['users'], { tag: 'a' })
+    const o2 = Object.assign(['users'], { tag: 'b' })
+    expect(matchesQueryKey(o1, o2, { exact: true })).toBe(false)
+    expect(matchesQueryKey([o1], [o2], { exact: true })).toBe(false)
+    expect(matchesQueryKey(o1, ['users'], { exact: true })).toBe(false)
+    expect(matchesQueryKey(o1, Object.assign(['users'], { tag: 'a' }), { exact: true })).toBe(true)
+
+    // Non-enumerable indices and Array.prototype behave consistently at outer and nested levels.
+    const nonEnum = new Array<number>(1)
+    Object.defineProperty(nonEnum, 0, { value: 1, enumerable: false })
+    expect(matchesQueryKey(nonEnum, [1], { exact: true })).toBe(false)
+    expect(matchesQueryKey([nonEnum], [[1]], { exact: true })).toBe(false)
+    expect(matchesQueryKey(nonEnum, new Array(1), { exact: true })).toBe(true)
+    expect(matchesQueryKey([Array.prototype], [{}], { exact: true })).toBe(false)
+
+    // Cross-realm Date/RegExp match even with overridden Symbol.toStringTag.
+    const taggedDate = runInNewContext(
+      'Object.assign(new Date(1234), { [Symbol.toStringTag]: "CustomDate" })',
+    )
+    const taggedRegExp = runInNewContext(
+      'Object.assign(/abc/gi, { [Symbol.toStringTag]: "CustomRegExp" })',
+    )
+    expect(matchesQueryKey([taggedDate], [new Date(1234)], { exact: true })).toBe(true)
+    expect(matchesQueryKey([taggedRegExp], [/abc/gi], { exact: true })).toBe(true)
+
+    // Huge sparse arrays match in O(own keys) without dense iteration.
+    const sparseStart = performance.now()
+    expect(matchesQueryKey(new Array(50_000_000), new Array(50_000_000))).toBe(true)
+    expect(performance.now() - sparseStart).toBeLessThan(100)
+
+    // Extra non-index properties on arrays behave consistently in both exact and prefix modes.
+    expect(matchesQueryKey(Object.assign([1], { extra: 'foo' }), [1], { exact: false })).toBe(false)
+    expect(matchesQueryKey([1], Object.assign([1], { extra: 'foo' }), { exact: false })).toBe(false)
+
+    // RegExp flag comparison reads internal slots, immune to spoofed/throwing own properties.
+    const spoofedFlag = /abc/
+    Object.defineProperty(spoofedFlag, 'global', {
+      get() {
+        throw new Error('should not be called')
+      },
+    })
+    expect(matchesQueryKey([spoofedFlag], [/abc/], { exact: true })).toBe(true)
+    expect(matchesQueryKey([spoofedFlag], [/abc/g], { exact: true })).toBe(false)
+  })
 })

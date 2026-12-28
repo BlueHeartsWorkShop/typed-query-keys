@@ -107,4 +107,60 @@ describe('canonicalizeKey', () => {
     expect(Object.keys(result)).toEqual(['__proto__', 'z'])
     expect(result['__proto__']).toEqual({ a: 1, b: 2 })
   })
+
+  it('handles deeply nested structures without overflowing the call stack', () => {
+    let deep: Record<string, unknown> = { leaf: 1 }
+    for (let i = 0; i < 8000; i++) {
+      deep = { z: i, a: deep }
+    }
+    const result = canonicalizeKey([deep])
+    expect(Object.isFrozen(result)).toBe(true)
+    expect(Object.keys(result[0])).toEqual(['a', 'z'])
+    expect(Object.isFrozen(result[0])).toBe(true)
+  })
+
+  it('does not falsely treat objects with a null-derived custom prototype as plain objects', () => {
+    const proto = Object.create(null) as Record<string, unknown>
+    proto.helper = () => 'hi'
+    const instance = Object.create(proto) as Record<string, unknown>
+    instance.z = 1
+    instance.a = 2
+    const result = canonicalizeKey([instance])
+    expect(result[0]).toBe(instance)
+    expect(Object.isFrozen(instance)).toBe(false)
+  })
+
+  it('canonicalizes foreign-realm plain objects even when they define Symbol.toStringTag', () => {
+    const foreign = runInNewContext('({ [Symbol.toStringTag]: "Filter", z: 1, a: 2 })') as Record<
+      PropertyKey,
+      unknown
+    >
+    const result = canonicalizeKey([foreign])
+    expect(result[0]).not.toBe(foreign)
+    expect(Object.keys(result[0])).toEqual(['a', 'z'])
+    expect(result[0][Symbol.toStringTag]).toBe('Filter')
+    expect(Object.isFrozen(result[0])).toBe(true)
+    expect(Object.isFrozen(foreign)).toBe(false)
+  })
+
+  it('preserves Array subclasses by reference and sorts extra enumerable properties on plain arrays', () => {
+    class MyArray extends Array<number> {
+      tag = 'custom'
+    }
+    const sub = new MyArray(1, 2)
+    const nestedResult = canonicalizeKey(['users', sub])
+    expect(nestedResult[1]).toBe(sub)
+    expect(nestedResult[1]).toBeInstanceOf(MyArray)
+    expect(Object.isFrozen(sub)).toBe(false)
+
+    const withExtra = Object.assign([1, 2], { z: 1, a: 2 })
+    const sorted = canonicalizeKey([withExtra])[0]
+    expect(Object.keys(sorted)).toEqual(['0', '1', 'a', 'z'])
+    expect(Object.isFrozen(sorted)).toBe(true)
+
+    // Array.prototype is not a plain object, and top-level non-plain arrays are rejected.
+    expect(canonicalizeKey([Array.prototype])[0]).toBe(Array.prototype)
+    expect(() => canonicalizeKey(sub)).toThrow(TypeError)
+    expect(() => canonicalizeKey(Array.prototype)).toThrow(TypeError)
+  })
 })

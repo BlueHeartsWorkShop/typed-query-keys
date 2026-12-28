@@ -6,6 +6,23 @@
 
 ## [미출시]
 
+## [0.1.2] - 2026-12-28
+
+### 추가
+
+- 수동 `as const` + TanStack Query v5 `queryOptions`, `@lukemorales/query-key-factory`, `react-query-kit`, `tRPC`/`ts-rest`/코드젠, `SWR`과 비교한 영문·한국어 비교 문서(`docs/comparison.md`, `docs/comparison.ko.md`) 및 README 비교 요약(기능표, 동일 도메인 코드 비교, TanStack 코어 동작 차이, 마이그레이션 가이드, 비적합 기준)을 추가했습니다.
+- CI에 Node 20/22 매트릭스와 ESM/CJS 패키지 export 스모크 테스트를 추가했습니다.
+
+### 수정
+
+- 희소 배열의 홀(hole)을 `O(ownKeys)`로 보존하고, 재귀 대신 반복 스택(깊이 100k+ 안전)을 사용하며, `matchesQueryKey`에 공귀납(coinductive) 쌍 방문 검사를 도입해 순환 참조 및 다이아몬드 DAG를 선형 시간으로 처리합니다.
+- cross-realm `isPlainObject`/`isPlainArray` 검사를 강화하고, `canonicalizeKey`·`matchesQueryKey`·`queryOptions` 전반에서 `Array.prototype` 및 최상위 `Array` 서브클래스를 일관되게 거부하며, `RegExp` 플래그를 내부 슬롯 getter로 비교합니다.
+- `queryOptions`에서 `canonicalize: true`일 때 `options.queryKey` getter가 1회만 호출되도록 수정했습니다.
+- `exactOptionalPropertyTypes: true`와 `false` 양쪽에서 TypeScript 타입 건전성을 강화했습니다:
+  - `queryOptions`에서 `unique symbol`(`skipToken`), `| undefined`, 선택적 `queryFn?`을 정확히 보존하며, `queryFn` 미지정 시 불필요한 `queryFn` 속성을 추가하지 않습니다.
+  - `InlineQueryFn`의 메서드 문법 이변성(bivariance)을 제거하고, 필수·선택 `signal` 속성을 `QueryAbortSignal` 기준으로 검증하며, 가변 `queryKey` 콜백을 차단하고, 사전 타입 가변 튜플을 `readonly` 출력으로 변환하며, 호환 가능한 재사용 fetcher 유니온을 지원합니다.
+  - `createQueryKeys`에서 `normalizeIds` 또는 전체 `options` 인자가 `undefined`일 수 있는 경우에도 `'preserve' | 'string'` 추론이 손실되지 않도록 수정했습니다.
+
 ## [0.1.1] - 2026-12-28
 
 ### 수정
@@ -31,6 +48,7 @@
 - 프레임워크에 독립적인 `queryOptions` 헬퍼와 키 타입을 추출하는 `InferQueryKey`.
 - TypeScript 선언을 포함하는 ESM 및 CommonJS 진입점과 런타임 의존성 0개.
 
-[미출시]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...HEAD
+[미출시]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/releases/tag/v0.1.0

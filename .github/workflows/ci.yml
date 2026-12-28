@@ -11,6 +11,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -18,11 +21,16 @@ jobs:
           version: 12
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:types
       - run: pnpm build
-      - run: pnpm docs:build
+      - name: Verify ESM and CJS exports
+        run: |
+          node --input-type=module -e "import { createQueryKeys, matchesQueryKey } from './dist/index.mjs'; const k = createQueryKeys('users').one(1); if (!matchesQueryKey(k, ['users'])) process.exit(1);"
+          node -e "const { createQueryKeys, matchesQueryKey } = require('./dist/index.cjs'); const k = createQueryKeys('users').one(1); if (!matchesQueryKey(k, ['users'])) process.exit(1);"
+      - if: matrix.node-version == 22
+        run: pnpm docs:build

@@ -44,4 +44,33 @@ describe('queryOptions', () => {
     const options = { queryKey: ['users', { z: 1, a: 2 }] as const }
     expect(queryOptions(options, { canonicalize: false })).toBe(options)
   })
+
+  it('rejects non-object options and preserves symbol queryFn such as skipToken', () => {
+    for (const bad of [null, undefined, 'users', 42]) {
+      expect(() => queryOptions(bad as never)).toThrow(TypeError)
+      expect(() => queryOptions(bad as never)).toThrow('Expected options to be an object')
+    }
+    const skipToken = Symbol('skipToken')
+    const opts = queryOptions({ queryKey: ['users', 1], queryFn: skipToken })
+    expect(opts.queryFn).toBe(skipToken)
+    expect(opts.queryKey).toEqual(['users', 1])
+  })
+
+  it('reads options.queryKey getter only once and rejects Array subclasses', () => {
+    let calls = 0
+    const res = queryOptions({
+      get queryKey() {
+        return (++calls === 1 ? ['first'] : ['second']) as readonly [string]
+      },
+      staleTime: 10,
+    })
+    expect(calls).toBe(1)
+    expect(res.queryKey).toEqual(['first'])
+    expect(res.staleTime).toBe(10)
+
+    class MyArray extends Array<unknown> {}
+    const sub = new MyArray('users', 1)
+    expect(() => queryOptions({ queryKey: sub })).toThrow(TypeError)
+    expect(() => queryOptions({ queryKey: sub }, { canonicalize: false })).toThrow(TypeError)
+  })
 })

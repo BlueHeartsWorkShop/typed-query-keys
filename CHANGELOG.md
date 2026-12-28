@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-28
+
+### Added
+
+- Comprehensive bilingual comparison documentation (`docs/comparison.md`, `docs/comparison.ko.md`) and README summaries comparing `typed-query-keys` against manual `as const` + TanStack Query v5 `queryOptions`, `@lukemorales/query-key-factory`, `react-query-kit`, `tRPC`/`ts-rest`/codegen, and `SWR`, including same-domain code comparisons, TanStack core behavior differences, migration guides, and when-not-to-use criteria.
+- Node 20/22 CI matrix and ESM/CJS package export smoke tests.
+
+### Fixed
+
+- Preserve sparse array holes in `O(ownKeys)` time without scanning empty indices, use iterative stacks (safe past 100k nesting depth), and apply coinductive pair-visitation in `matchesQueryKey` so cyclic graphs and diamond DAGs run in linear time.
+- Harden cross-realm `isPlainObject`/`isPlainArray` checks, reject `Array.prototype` and top-level `Array` subclasses consistently across `canonicalizeKey`, `matchesQueryKey`, and `queryOptions`, and compare `RegExp` flags via internal-slot getters.
+- Read `options.queryKey` only once in `queryOptions` when `canonicalize: true`, preventing duplicate getter invocation.
+- Tighten TypeScript soundness under both `exactOptionalPropertyTypes: true` and `false`:
+  - Preserve `unique symbol` (`skipToken`), `| undefined`, and optional `queryFn?` in `queryOptions` without adding a phantom `queryFn` property when omitted.
+  - Eliminate `InlineQueryFn` method-syntax bivariance, validate required and optional `signal` properties against `QueryAbortSignal`, reject mutable `queryKey` callbacks, convert pre-typed mutable tuples to `readonly` outputs, and accept unions of compatible reusable fetchers.
+  - Preserve `'preserve' | 'string'` inference in `createQueryKeys` when `normalizeIds` or the entire `options` argument may be `undefined`.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
@@ -31,6 +48,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A framework-independent `queryOptions` helper and `InferQueryKey` for extracting key types.
 - ESM and CommonJS entry points with TypeScript declarations and zero runtime dependencies.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/releases/tag/v0.1.0

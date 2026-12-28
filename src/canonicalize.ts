@@ -1,11 +1,33 @@
+const objectCtorString = Function.prototype.toString.call(Object)
+const arrayCtorString = Function.prototype.toString.call(Array)
+
 export function isPlainObject(value: unknown): value is Record<PropertyKey, unknown> {
-  if (value === null || typeof value !== 'object') return false
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
   const prototype = Object.getPrototypeOf(value)
-  return prototype === null ||
-    prototype === Object.prototype ||
-    // Plain objects from another realm (node:vm, iframes) have a foreign Object.prototype.
-    (Object.getPrototypeOf(prototype) === null &&
-      Object.prototype.toString.call(value) === '[object Object]')
+  if (prototype === null || prototype === Object.prototype) return true
+  if (Object.getPrototypeOf(prototype) !== null) return false
+  // Plain objects from another realm (node:vm, iframes) inherit from that realm's Object.prototype.
+  const ctorDesc = Object.getOwnPropertyDescriptor(prototype, 'constructor')
+  if (!ctorDesc || !('value' in ctorDesc) || typeof ctorDesc.value !== 'function') return false
+  return (
+    ctorDesc.value.prototype === prototype &&
+    Function.prototype.toString.call(ctorDesc.value) === objectCtorString
+  )
+}
+
+export function isPlainArray(value: unknown): value is unknown[] {
+  if (!Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype === Array.prototype) return true
+  if (prototype === null) return false
+  const parent = Object.getPrototypeOf(prototype)
+  if (parent === null || Object.getPrototypeOf(parent) !== null) return false
+  const ctorDesc = Object.getOwnPropertyDescriptor(prototype, 'constructor')
+  if (!ctorDesc || !('value' in ctorDesc) || typeof ctorDesc.value !== 'function') return false
+  return (
+    ctorDesc.value.prototype === prototype &&
+    Function.prototype.toString.call(ctorDesc.value) === arrayCtorString
+  )
 }
 
 export function enumerableKeys(value: object): (string | symbol)[] {
@@ -14,32 +36,12 @@ export function enumerableKeys(value: object): (string | symbol)[] {
   )
 }
 
-function cloneValue(value: unknown, seen: WeakMap<object, unknown>): unknown {
-  if (Array.isArray(value)) {
-    if (seen.has(value)) return seen.get(value)
-
-    const result = new Array<unknown>(value.length)
-    seen.set(value, result)
-    for (const key of enumerableKeys(value)) {
-      defineValue(result, key, cloneValue(Reflect.get(value, key), seen))
-    }
-    return result
-  }
-
-  if (!isPlainObject(value)) return value
-
-  if (seen.has(value)) return seen.get(value)
-
-  const result: object = Object.create(Object.getPrototypeOf(value))
-  seen.set(value, result)
+function sortedEnumerableKeys(value: object): (string | symbol)[] {
   const stringKeys = Object.keys(value).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   const symbolKeys = Object.getOwnPropertySymbols(value).filter((key) =>
     Object.prototype.propertyIsEnumerable.call(value, key),
   )
-  for (const key of [...stringKeys, ...symbolKeys]) {
-    defineValue(result, key, cloneValue(value[key], seen))
-  }
-  return result
+  return [...stringKeys, ...symbolKeys]
 }
 
 function defineValue(target: object, key: PropertyKey, value: unknown): void {
@@ -51,6 +53,49 @@ function defineValue(target: object, key: PropertyKey, value: unknown): void {
   })
 }
 
+function createContainerShell(value: unknown): object | undefined {
+  if (isPlainArray(value)) return new Array<unknown>(value.length)
+  if (isPlainObject(value)) return Object.create(Object.getPrototypeOf(value)) as object
+  return undefined
+}
+
+function cloneValue(
+  root: unknown,
+  seen: WeakMap<object, unknown>,
+): unknown {
+  if (root === null || typeof root !== 'object') return root
+  if (seen.has(root)) return seen.get(root)
+
+  const rootShell = createContainerShell(root)
+  if (!rootShell) return root
+
+  seen.set(root, rootShell)
+  const stack: Array<[object, object]> = [[root, rootShell]]
+
+  while (stack.length > 0) {
+    const [source, target] = stack.pop()!
+    for (const key of sortedEnumerableKeys(source)) {
+      const child = Reflect.get(source, key)
+      if (child !== null && typeof child === 'object') {
+        if (seen.has(child)) {
+          defineValue(target, key, seen.get(child))
+          continue
+        }
+        const childShell = createContainerShell(child)
+        if (childShell) {
+          seen.set(child, childShell)
+          stack.push([child, childShell])
+          defineValue(target, key, childShell)
+          continue
+        }
+      }
+      defineValue(target, key, child)
+    }
+  }
+
+  return rootShell
+}
+
 export function canonicalizeValue<const T>(
   value: T,
   seen?: WeakMap<object, unknown>,
@@ -58,21 +103,25 @@ export function canonicalizeValue<const T>(
   return cloneValue(value, seen ?? new WeakMap()) as T
 }
 
-// Only call on cloneValue output: every array or plain object reachable there is our own clone,
-// so nothing owned by the caller gets frozen.
-function deepFreeze(value: unknown, seen: WeakSet<object>): void {
-  if (!Array.isArray(value) && !isPlainObject(value)) return
-  if (seen.has(value)) return
-  seen.add(value)
-  for (const key of enumerableKeys(value)) {
-    deepFreeze(Reflect.get(value, key), seen)
+// Only call on cloneValue output: every plain array or plain object reachable there is our own
+// clone, so nothing owned by the caller gets frozen.
+function deepFreeze(root: unknown, seen: WeakSet<object>): void {
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const current = stack.pop()
+    if (!isPlainArray(current) && !isPlainObject(current)) continue
+    if (seen.has(current)) continue
+    seen.add(current)
+    for (const key of enumerableKeys(current)) {
+      stack.push(Reflect.get(current, key))
+    }
+    Object.freeze(current)
   }
-  Object.freeze(value)
 }
 
 export function canonicalizeKey<const T extends readonly unknown[]>(key: T): T {
-  if (!Array.isArray(key)) throw new TypeError('Expected queryKey to be an array')
-  const result = canonicalizeValue(key)
+  if (!isPlainArray(key)) throw new TypeError('Expected queryKey to be an array')
+  const result = cloneValue(key, new WeakMap()) as T
   deepFreeze(result, new WeakSet())
   return result
 }
