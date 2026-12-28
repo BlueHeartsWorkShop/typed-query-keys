@@ -183,4 +183,46 @@ describe('matchesQueryKey', () => {
     expect(matchesQueryKey([spoofedFlag], [/abc/], { exact: true })).toBe(true)
     expect(matchesQueryKey([spoofedFlag], [/abc/g], { exact: true })).toBe(false)
   })
+
+  it('does not match local or cross-realm Object.prototype with plain objects', () => {
+    const foreignProto = runInNewContext('Object.prototype')
+    expect(matchesQueryKey([Object.prototype], [{}], { exact: true })).toBe(false)
+    expect(matchesQueryKey([{}], [Object.prototype], { exact: true })).toBe(false)
+    expect(matchesQueryKey([foreignProto], [{}], { exact: true })).toBe(false)
+    expect(matchesQueryKey([{}], [foreignProto], { exact: true })).toBe(false)
+    expect(matchesQueryKey([Object.prototype], [Object.prototype], { exact: true })).toBe(true)
+    expect(matchesQueryKey([foreignProto], [foreignProto], { exact: true })).toBe(true)
+  })
+
+  it('matches JSON.parse prototype-pollution keys safely as own properties', () => {
+    const left = JSON.parse(
+      '{"__proto__":{"b":2,"a":1},"constructor":{"d":4,"c":3},"prototype":{"f":6,"e":5}}',
+    ) as Record<string, unknown>
+    const right = JSON.parse(
+      '{"prototype":{"e":5,"f":6},"constructor":{"c":3,"d":4},"__proto__":{"a":1,"b":2}}',
+    ) as Record<string, unknown>
+    expect(matchesQueryKey([left], [right], { exact: true })).toBe(true)
+    expect(matchesQueryKey([left], [JSON.parse('{"__proto__":{"a":1}}')])).toBe(true)
+    expect(matchesQueryKey([left], [JSON.parse('{"__proto__":{"a":999}}')])).toBe(false)
+    expect(({} as Record<string, unknown>).a).toBeUndefined()
+  })
+
+  it('matches enumerable Symbol keys on plain objects', () => {
+    const sym = Symbol('filter')
+    expect(matchesQueryKey([{ [sym]: { a: 1, b: 2 }, x: 1 }], [{ [sym]: { a: 1 } }])).toBe(true)
+    expect(matchesQueryKey([{ [sym]: 1 }], [{ [sym]: 2 }])).toBe(false)
+    expect(matchesQueryKey([{ [sym]: 1 }], [{}], { exact: true })).toBe(false)
+    expect(matchesQueryKey([{}], [{ [sym]: 1 }])).toBe(false)
+  })
+
+  it('terminates on top-level circular arrays', () => {
+    const left: unknown[] = []
+    const right: unknown[] = []
+    left.push(left)
+    right.push(right)
+    expect(matchesQueryKey(left, right, { exact: true })).toBe(true)
+    expect(matchesQueryKey(left, right, { exact: false })).toBe(true)
+    right[0] = ['different']
+    expect(matchesQueryKey(left, right, { exact: true })).toBe(false)
+  })
 })

@@ -6,6 +6,18 @@
 
 ## [미출시]
 
+## [0.1.4] - 2026-12-28
+
+### 수정
+
+- `isPlainObject`에서 로컬 및 크로스 렐름 `Object.prototype`을 제외해 `canonicalizeKey`가 복제·동결 없이 참조를 보존하고, `matchesQueryKey`가 `{}`와 오탐 일치하지 않도록 수정했습니다.
+- `docs/api.md`·`docs/api.ko.md`를 `src/index.ts`의 실제 공개 시그니처(`createQueryKeys` 4개 오버로드, 조건부 `QueryKeyOptions`, `exactOptionalPropertyTypes` 호환 `MatchQueryKeyOptions`)와 동기화했습니다.
+- 누락되었던 `[0.1.3]` compare 참조 링크를 추가하고 `[Unreleased]`/`[미출시]` 기준 태그를 `v0.1.4...HEAD`로 정합화했습니다.
+
+### 테스트
+
+- 로컬·크로스 렐름 `Object.prototype`, `JSON.parse` 기반 프로토타입 오염 키(`__proto__`, `constructor`, `prototype`), 열거 가능 `Symbol` 키, `matchesQueryKey` 최상위 순환 배열 회귀 테스트를 추가했습니다.
+
 ## [0.1.3] - 2026-12-28
 
 ### 수정
@@ -55,7 +67,9 @@
 - 프레임워크에 독립적인 `queryOptions` 헬퍼와 키 타입을 추출하는 `InferQueryKey`.
 - TypeScript 선언을 포함하는 ESM 및 CommonJS 진입점과 런타임 의존성 0개.
 
-[미출시]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...HEAD
+[미출시]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/releases/tag/v0.1.0

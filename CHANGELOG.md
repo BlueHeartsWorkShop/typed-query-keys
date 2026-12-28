@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-28
+
+### Fixed
+
+- Exclude local and cross-realm `Object.prototype` from `isPlainObject` so `canonicalizeKey` preserves them by reference without cloning or freezing and `matchesQueryKey` does not falsely match them against `{}`.
+- Synced `docs/api.md` and `docs/api.ko.md` with the public exports from `src/index.ts`, including all four `createQueryKeys` overloads, conditional `QueryKeyOptions`, and `exactOptionalPropertyTypes`-safe `MatchQueryKeyOptions`.
+- Added the missing `[0.1.3]` compare reference link and updated `[Unreleased]` to compare from `v0.1.3...HEAD` (now `v0.1.4...HEAD`).
+
+### Tests
+
+- Added regression tests for local and cross-realm `Object.prototype`, `JSON.parse` prototype-pollution keys (`__proto__`, `constructor`, `prototype`), enumerable `Symbol` keys, and top-level circular arrays in `matchesQueryKey`.
+
 ## [0.1.3] - 2026-12-28
 
 ### Fixed
@@ -55,7 +67,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - A framework-independent `queryOptions` helper and `InferQueryKey` for extracting key types.
 - ESM and CommonJS entry points with TypeScript declarations and zero runtime dependencies.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/releases/tag/v0.1.0

@@ -163,4 +163,45 @@ describe('canonicalizeKey', () => {
     expect(() => canonicalizeKey(sub)).toThrow(TypeError)
     expect(() => canonicalizeKey(Array.prototype)).toThrow(TypeError)
   })
+
+  it('preserves local and cross-realm Object.prototype by reference without cloning or freezing', () => {
+    const foreignProto = runInNewContext('Object.prototype') as object
+    const result = canonicalizeKey([Object.prototype, foreignProto])
+    expect(result[0]).toBe(Object.prototype)
+    expect(result[1]).toBe(foreignProto)
+    expect(Object.isFrozen(Object.prototype)).toBe(false)
+    expect(Object.isFrozen(foreignProto)).toBe(false)
+
+    // Plain objects from the foreign realm remain canonicalized.
+    const foreignPlain = runInNewContext('({ b: 2, a: 1 })') as Record<string, unknown>
+    const cloned = canonicalizeKey([foreignPlain])[0]
+    expect(cloned).not.toBe(foreignPlain)
+    expect(Object.keys(cloned)).toEqual(['a', 'b'])
+    expect(Object.isFrozen(cloned)).toBe(true)
+  })
+
+  it('treats JSON.parse prototype-pollution keys as sorted own data properties without mutating prototypes', () => {
+    const parsed = JSON.parse(
+      '{"z":1,"__proto__":{"polluted":true},"constructor":{"b":2,"a":1},"prototype":{"y":2,"x":1}}',
+    ) as Record<string, unknown>
+    const result = canonicalizeKey([parsed])[0]
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect(Object.keys(result)).toEqual(['__proto__', 'constructor', 'prototype', 'z'])
+    expect(Object.keys(result.constructor as object)).toEqual(['a', 'b'])
+    expect(Object.keys(result.prototype as object)).toEqual(['x', 'y'])
+    expect(Object.isFrozen(result)).toBe(true)
+  })
+
+  it('preserves enumerable Symbol keys while sorting string keys', () => {
+    const symA = Symbol('a')
+    const symB = Symbol('b')
+    const input: Record<PropertyKey, unknown> = { z: 2, [symA]: { d: 1, c: 2 }, a: 1, [symB]: 'last' }
+    const result = canonicalizeKey([input])[0]
+    expect(Object.keys(result)).toEqual(['a', 'z'])
+    expect(Object.getOwnPropertySymbols(result)).toEqual([symA, symB])
+    expect(Object.keys(result[symA] as object)).toEqual(['c', 'd'])
+    expect(result[symB]).toBe('last')
+    expect(Object.isFrozen(result)).toBe(true)
+  })
 })

@@ -1,6 +1,6 @@
 {
   "name": "typed-query-keys",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Zero-dependency, type-safe hierarchical query key builder for TanStack Query with literal tuple inference, deterministic canonicalization, prefix matching, and queryOptions helpers.",
   "license": "MIT",
   "type": "module",

@@ -4,19 +4,35 @@
 
 ## Functions
 
-These signatures match the public overloads exported from `src/query-options.ts`.
+These signatures match the public overloads exported from `src/index.ts`.
 
 ```ts
+export function createQueryKeys<const Topic extends QueryKeyTopic>(
+  topic: Topic,
+): QueryKeyBuilder<readonly [Topic], 'preserve'>
+
 export function createQueryKeys<
   const Topic extends QueryKeyTopic,
-  N extends NormalizeIdsMode = 'preserve',
->(topic: Topic, options?: QueryKeyOptions<N>): QueryKeyBuilder<readonly [Topic], N>
+  const TOptions extends QueryKeyOptions<NormalizeIdsMode | undefined> | undefined,
+>(
+  topic: Topic,
+  options: TOptions,
+): QueryKeyBuilder<readonly [Topic], ExtractNormalizeIdsMode<TOptions>>
+
+export function createQueryKeys<const Topic extends QueryKeyTopic, T>(
+  topic: Topic,
+  creator: QueryKeyCreator<readonly [Topic], T, 'preserve'>,
+): T
 
 export function createQueryKeys<
   const Topic extends QueryKeyTopic,
   T,
-  N extends NormalizeIdsMode = 'preserve',
->(topic: Topic, creator: QueryKeyCreator<readonly [Topic], T, N>, options?: QueryKeyOptions<N>): T
+  const TOptions extends QueryKeyOptions<NormalizeIdsMode | undefined> | undefined,
+>(
+  topic: Topic,
+  creator: QueryKeyCreator<readonly [Topic], T, ExtractNormalizeIdsMode<TOptions>>,
+  options: TOptions,
+): T
 
 export default createQueryKeys
 
@@ -120,10 +136,26 @@ export type QueryKey = readonly unknown[]
 
 export type NormalizeIdsMode = 'preserve' | 'string'
 
-export type QueryKeyOptions<N extends NormalizeIdsMode = 'preserve'> = {
-  normalizeIds?: N
-  canonicalize?: boolean
-}
+type ResolvedNormalizeIdsMode<N extends NormalizeIdsMode | undefined> =
+  N extends undefined ? 'preserve' : N
+
+export type QueryKeyOptions<N extends NormalizeIdsMode | undefined = 'preserve'> =
+  [N] extends ['string']
+    ? ['string'] extends [N]
+      ? { normalizeIds: 'string'; canonicalize?: boolean | undefined }
+      : { normalizeIds?: N; canonicalize?: boolean | undefined }
+    : { normalizeIds?: N; canonicalize?: boolean | undefined }
+
+type ExtractNormalizeIdsMode<TOptions> =
+  TOptions extends undefined
+    ? 'preserve'
+    : TOptions extends { readonly normalizeIds: infer N }
+      ? ResolvedNormalizeIdsMode<Extract<N, NormalizeIdsMode | undefined>>
+      : TOptions extends { readonly normalizeIds?: infer N }
+        ? 'normalizeIds' extends keyof TOptions
+          ? ResolvedNormalizeIdsMode<Extract<N, NormalizeIdsMode | undefined> | undefined>
+          : 'preserve'
+        : 'preserve'
 
 export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
   ? T extends number | bigint
@@ -162,8 +194,8 @@ export type QueryKeyCreator<Prefix extends QueryKey, T, N extends NormalizeIdsMo
   (builder: QueryKeyBuilder<Prefix, N>) => T
 
 export interface MatchQueryKeyOptions {
-  exact?: boolean
-  partialObjectMatch?: boolean
+  exact?: boolean | undefined
+  partialObjectMatch?: boolean | undefined
 }
 
 export type QueryAbortSignal = typeof globalThis extends {

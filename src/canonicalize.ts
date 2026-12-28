@@ -1,18 +1,24 @@
 const objectCtorString = Function.prototype.toString.call(Object)
 const arrayCtorString = Function.prototype.toString.call(Array)
 
+function isObjectPrototype(value: object): boolean {
+  if (value === Object.prototype) return true
+  const ctorDesc = Object.getOwnPropertyDescriptor(value, 'constructor')
+  if (!ctorDesc || !('value' in ctorDesc) || typeof ctorDesc.value !== 'function') return false
+  return (
+    ctorDesc.value.prototype === value &&
+    Function.prototype.toString.call(ctorDesc.value) === objectCtorString
+  )
+}
+
 export function isPlainObject(value: unknown): value is Record<PropertyKey, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
   const prototype = Object.getPrototypeOf(value)
-  if (prototype === null || prototype === Object.prototype) return true
+  if (prototype === null) return !isObjectPrototype(value)
+  if (prototype === Object.prototype) return true
   if (Object.getPrototypeOf(prototype) !== null) return false
   // Plain objects from another realm (node:vm, iframes) inherit from that realm's Object.prototype.
-  const ctorDesc = Object.getOwnPropertyDescriptor(prototype, 'constructor')
-  if (!ctorDesc || !('value' in ctorDesc) || typeof ctorDesc.value !== 'function') return false
-  return (
-    ctorDesc.value.prototype === prototype &&
-    Function.prototype.toString.call(ctorDesc.value) === objectCtorString
-  )
+  return isObjectPrototype(prototype)
 }
 
 export function isPlainArray(value: unknown): value is unknown[] {
