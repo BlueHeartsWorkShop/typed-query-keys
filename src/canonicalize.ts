@@ -10,10 +10,9 @@ export function enumerableKeys(value: object): (string | symbol)[] {
   )
 }
 
-function cloneValue(value: unknown, seen: WeakMap<object, object>): unknown {
+function cloneValue(value: unknown, seen: WeakMap<object, unknown>): unknown {
   if (Array.isArray(value)) {
-    const previous = seen.get(value)
-    if (previous) return previous
+    if (seen.has(value)) return seen.get(value)
 
     const result = new Array<unknown>(value.length)
     seen.set(value, result)
@@ -25,8 +24,7 @@ function cloneValue(value: unknown, seen: WeakMap<object, object>): unknown {
 
   if (!isPlainObject(value)) return value
 
-  const previous = seen.get(value)
-  if (previous) return previous
+  if (seen.has(value)) return seen.get(value)
 
   const result: object = Object.create(Object.getPrototypeOf(value))
   seen.set(value, result)
@@ -49,8 +47,11 @@ function defineValue(target: object, key: PropertyKey, value: unknown): void {
   })
 }
 
-export function canonicalizeValue<const T>(value: T): T {
-  return cloneValue(value, new WeakMap()) as T
+export function canonicalizeValue<const T>(
+  value: T,
+  seen?: WeakMap<object, unknown>,
+): T {
+  return cloneValue(value, seen ?? new WeakMap()) as T
 }
 
 export function canonicalizeKey<const T extends readonly unknown[]>(key: T): T {

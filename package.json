@@ -21,7 +21,10 @@
     "type": "git",
     "url": "git+https://github.com/BlueHeartsWorkShop/typed-query-keys.git"
   },
-  "homepage": "https://github.com/BlueHeartsWorkShop/typed-query-keys#readme",
+  "homepage": "https://blueheartsworkshop.github.io/typed-query-keys/",
+  "publishConfig": {
+    "access": "public"
+  },
   "bugs": {
     "url": "https://github.com/BlueHeartsWorkShop/typed-query-keys/issues"
   },
@@ -40,18 +43,22 @@
       }
     }
   },
-  "files": ["dist", "README.ko.md"],
+  "files": ["dist", "README.md", "README.ko.md", "LICENSE", "CHANGELOG.md"],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:types": "vitest --typecheck.only --run",
-    "check": "pnpm typecheck && pnpm test && pnpm test:types && pnpm build"
+    "check": "pnpm typecheck && pnpm test && pnpm test:types && pnpm build",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "dependencies": {},
   "devDependencies": {
     "tsup": "^8.4.0",
     "typescript": "^5.7.0",
+    "vitepress": "^1.6.4",
     "vitest": "^3.0.0"
   }
 }

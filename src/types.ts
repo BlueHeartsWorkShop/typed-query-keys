@@ -19,7 +19,7 @@ export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
     : T
   : T
 
-export type NormalizedTuple<Parts extends readonly QueryKeyPart[], N extends NormalizeIdsMode> = {
+export type NormalizedTuple<Parts extends readonly unknown[], N extends NormalizeIdsMode> = {
   [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
 }
 
@@ -55,7 +55,15 @@ export interface MatchQueryKeyOptions {
 }
 
 export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
-  queryKey: TQueryKey
+  readonly queryKey: TQueryKey
+  readonly signal?: AbortSignal
+  readonly meta?: Record<string, unknown>
+}
+
+export type QueryOptionsInput<TQueryFnData, TError, TData, TQueryKey extends QueryKey = QueryKey> = {
+  readonly queryKey: TQueryKey
+  readonly queryFn?: (context: QueryFnContext<TQueryKey>) => TQueryFnData | Promise<TQueryFnData>
+  readonly [key: string]: unknown
 }
 
 export type InferQueryKey<T> =

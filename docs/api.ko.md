@@ -1,0 +1,181 @@
+# API 레퍼런스
+
+[English](./api.md)
+
+## 함수
+
+아래 시그니처에는 공개 오버로드와 그 시그니처에서 사용하는 내부 타입 `KeyedOptions`가 포함됩니다.
+
+```ts
+export function createQueryKeys<
+  const Topic extends QueryKeyTopic,
+  N extends NormalizeIdsMode = 'preserve',
+>(topic: Topic, options?: QueryKeyOptions<N>): QueryKeyBuilder<readonly [Topic], N>
+
+export function createQueryKeys<
+  const Topic extends QueryKeyTopic,
+  T,
+  N extends NormalizeIdsMode = 'preserve',
+>(topic: Topic, creator: QueryKeyCreator<readonly [Topic], T, N>, options?: QueryKeyOptions<N>): T
+
+export default createQueryKeys
+
+export function mergeQueryKeys<const T extends Record<string, unknown>>(keys: T): Readonly<T>
+
+export function canonicalizeKey<const T extends readonly unknown[]>(key: T): T
+export function canonicalizeValue<const T>(value: T, seen?: WeakMap<object, unknown>): T
+
+export function matchesQueryKey(
+  queryKey: QueryKey,
+  prefix: QueryKey,
+  options?: MatchQueryKeyOptions,
+): boolean
+
+type KeyedOptions<TKey extends QueryKey> = {
+  queryKey: TKey
+  queryFn?: { callback(context: QueryFnContext<NoInfer<TKey>>): unknown }['callback']
+}
+
+export function queryOptions<const TKey extends QueryKey, TOptions>(
+  options: TOptions & KeyedOptions<TKey>,
+  config?: { canonicalize?: boolean },
+): TOptions & { queryKey: TKey }
+```
+
+- `createQueryKeys`와 기본 내보내기는 같은 함수입니다. 옵션의 기본값은 `normalizeIds: 'preserve'`와 `canonicalize: true`입니다. 생성 콜백을 전달하면 콜백의 반환값을 그대로 돌려줍니다.
+- `mergeQueryKeys`는 전달받은 그룹 레코드를 얕게 복사하고 동결합니다.
+- `canonicalizeKey`는 배열과 일반 객체를 재귀 복사하고 바깥 키 배열을 동결합니다. `canonicalizeValue`는 같은 복사를 수행하며, 선택적으로 복사 과정에서 사용하는 `WeakMap`을 전달받습니다.
+- `matchesQueryKey`의 기본값은 `exact: false`, `partialObjectMatch: true`입니다. 정확 일치는 객체의 부분 일치 설정보다 우선합니다.
+- `queryOptions`는 정확한 `queryKey` 타입과 추가 옵션을 유지합니다. 기본적으로 옵션을 얕게 복사하면서 키를 정규화합니다. `{ canonicalize: false }`를 전달하면 원래 옵션 객체를 반환합니다. 소비자가 `queryFn`을 호출하고 컨텍스트를 제공합니다.
+
+## 내보낸 타입
+
+```ts
+export type QueryKeyTopic = string
+
+export type QueryKeyPrimitive = string | number | bigint | boolean | null | undefined
+
+export type QueryKeyPart = QueryKeyPrimitive | Record<string, unknown> | readonly unknown[] | object
+
+export type QueryKey = readonly unknown[]
+
+export type NormalizeIdsMode = 'preserve' | 'string'
+
+export type QueryKeyOptions<N extends NormalizeIdsMode = 'preserve'> = {
+  normalizeIds?: N
+  canonicalize?: boolean
+}
+
+export type NormalizedPart<T, N extends NormalizeIdsMode> = N extends 'string'
+  ? T extends number | bigint
+    ? string
+    : T
+  : T
+
+export type NormalizedTuple<Parts extends readonly unknown[], N extends NormalizeIdsMode> = {
+  [Index in keyof Parts]: NormalizedPart<Parts[Index], N>
+}
+
+export interface QueryKeyBuilder<
+  Prefix extends QueryKey,
+  N extends NormalizeIdsMode = 'preserve',
+> {
+  readonly all: Prefix
+  readonly topic: Prefix
+  one<const ID extends QueryKeyPart>(id: ID): readonly [...Prefix, NormalizedPart<ID, N>]
+  make<const IDs extends readonly QueryKeyPart[]>(ids: IDs): readonly [
+    ...Prefix,
+    ...NormalizedTuple<IDs, N>,
+  ]
+  scope<const Parts extends readonly QueryKeyPart[]>(
+    ...parts: Parts
+  ): QueryKeyBuilder<readonly [...Prefix, ...NormalizedTuple<Parts, N>], N>
+  nest<const SubTopic extends string>(
+    subTopic: SubTopic,
+  ): QueryKeyBuilder<readonly [...Prefix, SubTopic], N>
+  nest<const SubTopic extends string, T>(
+    subTopic: SubTopic,
+    creator: QueryKeyCreator<readonly [...Prefix, SubTopic], T, N>,
+  ): T
+}
+
+export type QueryKeyCreator<Prefix extends QueryKey, T, N extends NormalizeIdsMode = 'preserve'> =
+  (builder: QueryKeyBuilder<Prefix, N>) => T
+
+export interface MatchQueryKeyOptions {
+  exact?: boolean
+  partialObjectMatch?: boolean
+}
+
+export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
+  readonly queryKey: TQueryKey
+  readonly signal?: AbortSignal
+  readonly meta?: Record<string, unknown>
+}
+
+
+export type InferQueryKey<T> =
+  T extends QueryKey ? T
+  : T extends (...args: never[]) => infer Result ? InferQueryKey<Result>
+  : T extends { readonly queryKey: infer Key extends QueryKey } ? Key
+  : T extends { readonly all: infer Key extends QueryKey } ? Key
+  : never
+```
+
+`InferQueryKey<T>`는 튜플 자체, 함수의 반환 타입, `queryKey` 속성, `all` 속성 순으로 키를 찾습니다. 해당하는 형태가 없으면 `never`입니다.
+
+## 예제
+
+```ts
+import createQueryKeys, {
+  canonicalizeKey,
+  canonicalizeValue,
+  matchesQueryKey,
+  mergeQueryKeys,
+  queryOptions,
+  type InferQueryKey,
+  type MatchQueryKeyOptions,
+  type NormalizeIdsMode,
+  type NormalizedPart,
+  type NormalizedTuple,
+  type QueryFnContext,
+  type QueryKey,
+  type QueryKeyBuilder,
+  type QueryKeyCreator,
+  type QueryKeyOptions,
+  type QueryKeyPart,
+  type QueryKeyPrimitive,
+  type QueryKeyTopic,
+} from 'typed-query-keys'
+
+const topic = 'users' satisfies QueryKeyTopic
+const mode: NormalizeIdsMode = 'string'
+const config: QueryKeyOptions<typeof mode> = { normalizeIds: mode }
+
+type Root = QueryKeyBuilder<readonly ['users'], typeof mode>
+const createDetails: QueryKeyCreator<readonly ['users'], QueryKeyBuilder<readonly ['users', 'detail'], typeof mode>, typeof mode> =
+  (root: Root) => root.nest('detail')
+
+const details = createQueryKeys(topic, createDetails, config)
+const groups = mergeQueryKeys({ details, projects: createQueryKeys('projects') })
+const id: QueryKeyPrimitive = 42
+const filter: QueryKeyPart = { active: true }
+const key: QueryKey = groups.details.make([id, filter])
+const sorted = canonicalizeKey(key)
+const copy = canonicalizeValue({ status: 'active', page: 1 })
+const match: MatchQueryKeyOptions = { partialObjectMatch: false }
+matchesQueryKey(sorted, details.all, match) // true
+
+type Id = NormalizedPart<42, typeof mode> // string
+type Parts = NormalizedTuple<readonly [42, true], typeof mode> // readonly [string, true]
+
+const options = queryOptions({
+  queryKey: details.one(42),
+  queryFn: ({ queryKey: [, , userId] }) => userId,
+  staleTime: 60_000,
+})
+type DetailKey = InferQueryKey<typeof options> // readonly ['users', 'detail', string]
+type DetailContext = QueryFnContext<DetailKey>
+```
+
+[빌더 가이드](./guide.ko.md) · [정규화와 매칭](./canonicalization-and-matching.ko.md) · [TanStack Query v5 연동](./tanstack-query.ko.md)
