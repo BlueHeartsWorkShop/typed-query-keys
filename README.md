@@ -37,6 +37,56 @@ users.make(['list', { active: true }])  // readonly ['users', 'list', { readonly
 users.all                               // readonly ['users']
 ```
 
+## Declarative YAML spec & codegen
+
+Describe query keys once in YAML, validate them, and generate strictly typed TypeScript with zero runtime dependencies.
+
+```yaml
+# query-keys.yaml
+version: 1
+defaults:
+  normalizeIds: string
+namespaces:
+  users:
+    keys:
+      list:
+        static: [active]
+        filters:
+          q: string?
+          page: number?
+      detail:
+        params:
+          id: number
+    scopes:
+      admin:
+        keys:
+          audit:
+            static: [audit]
+```
+
+```sh
+# Validate a spec (exits non-zero on errors)
+typed-query-keys validate query-keys.yaml
+
+# Generate typed query keys to stdout or a file
+typed-query-keys generate query-keys.yaml -o src/query-keys.ts
+```
+
+```ts
+import {
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+} from 'typed-query-keys/spec'
+
+const spec = parseQueryKeysYaml(yamlSource) // also validates
+const code = generateQueryKeysCode(spec)     // typed createQueryKeys/mergeQueryKeys code
+const queryKeys = createQueryKeysFromSpec(spec)
+```
+
+The JSON Schema for editor autocomplete and CI checks lives at `schema/query-keys.schema.json`.
+
 ## Why `typed-query-keys`?
 
 | | `typed-query-keys` | Manual `as const` | `@lukemorales/query-key-factory` | `react-query-kit` |

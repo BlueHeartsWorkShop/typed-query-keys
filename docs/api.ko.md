@@ -277,4 +277,80 @@ type DetailKey = InferQueryKey<typeof options> // readonly ['users', 'detail', s
 type DetailContext = QueryFnContext<DetailKey>
 ```
 
+## YAML 선언적 스펙 API
+
+`./spec` 패키지에서 다음 유틸리티를 가져옵니다:
+
+```ts
+import {
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+  type QueryKeysSpec,
+  type QueryNamespaceSpec,
+  type QueryKeyEntrySpec,
+  type SpecValidationIssue,
+} from 'typed-query-keys/spec'
+
+// YAML 스펙 문자열을 파싱하고 검증합니다.
+const spec = parseQueryKeysYaml(yamlString)
+
+// 스펙 객체를 엄격히 검증합니다 (실패 시 QueryKeysSpecErrorthrow)
+const validated = validateQueryKeysSpec(spec)
+
+// 검증된 스펙으로부터 쿼리 키를 빌드합니다.
+const keys = createQueryKeysFromSpec(spec)
+
+// 스펙으로부터 TypeScript 코드를 생성합니다.
+const code = generateQueryKeysCode(spec)
+```
+
+### `parseQueryKeysYaml(yaml: string): QueryKeysSpec`
+
+YAML 문자열을 `QueryKeysSpec` 객체로 파싱하며, 내부에서 검증자를 실행합니다. 프로토타입 오염 보호(``__proto__``, `constructor`, `prototype` 키 금지)와 깊이 제한(최대 16레벨)이 있는 제로 의존성 YAML 부분 파서입니다.
+
+### `validateQueryKeysSpec(input: unknown): QueryKeysSpec`
+
+`QueryKeysSpec` 객체를 엄격히 검증합니다. 다음을 확인합니다:
+- 프로토타입 오염 키 금지 (`__proto__`, `constructor`, `prototype`)
+- 최대 중첩 깊이 (16 레벨)
+- 각 레벨의 알 수 없는 키
+- Invalid `normalizeIds` 값 (`preserve` | `string`)
+- Invalid `canonicalize` boolean 값
+- Invalid 토픽 문자열
+- Invalid 네임스페이스 이름 (식별자여야 함)
+- Invalid 파람 유형 (`string`, `number`, `boolean`, `string?`, `number?`, `boolean?`, `unknown`)
+- 중복 키 및 네임스페이스 이름
+
+### `generateQueryKeysCode(spec: QueryKeysSpec): string`
+
+검증된 스펙으로부터 리터럴 보존 TypeScript 코드를 생성합니다. Generated code exports query key factories and merge functions, preserving the exact literal tuple types from the spec.
+
+### `./spec` 패키지 내보내기
+
+`./spec` 서브패스 내보내기는 다음과 같습니다:
+
+```ts
+import {
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+} from 'typed-query-keys/spec'
+```
+
+### JSON Schema
+
+프로젝트는 `schema/query-keys.schema.json`에 JSON Schema Draft 2020-12 정의를 포함하고 있습니다. 편집기 자동완성과 검증을 위해 `version`, `defaults`, 및 `namespaces`가 포함된 전체 스펙 구조를 coverage하며, `keys`와 `scopes`의 중첩도 지원합니다. 프로토타입 오염 키를 금지합니다.
+
+## CLI
+
+`typed-query-keys` CLI는 두 가지 서브커맨드를 제공합니다:
+
+- `typed-query-keys validate <yaml-file>` - YAML 스펙 파일을 검증하고, 성공 시 0, 검증 오류 시 비0 종료 코드로 종료
+- `typed-query-keys generate <yaml-file> <output-dir>` - YAML 스펙 파일로부터 TypeScript 코드를 생성합니다
+
+양쪽 서브커맨드는 stdin 또는 파일 인수를 읽고 stdout 또는 지정된 디렉터리에 출력을 작성합니다.
+
 [빌더 가이드](./guide.ko.md) · [정규화와 매칭](./canonicalization-and-matching.ko.md) · [TanStack Query v5 연동](./tanstack-query.ko.md)

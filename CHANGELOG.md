@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- YAML-first declarative spec (`src/spec/`) for defining hierarchical query keys as code-first YAML
+- zero-dep YAML subset parser (`parseQueryKeysYaml`) with prototype-pollution protection and depth limits
+- strict validator (`validateQueryKeysSpec`) with prototype-pollution and depth guards for spec validation
+- runtime builder (`createQueryKeysFromSpec`) that compiles a validated spec into query key objects
+- literal-preserving TypeScript codegen (`generateQueryKeysCode`) generating typed key factories from specs
+- CLI (`typed-query-keys validate|generate`) for validating YAML specs and generating TypeScript code
+- JSON Schema Draft 2020-12 (`schema/query-keys.schema.json`) for editor validation and type safety
+- `./spec` package export providing `parseQueryKeysYaml`, `validateQueryKeysSpec`, `createQueryKeysFromSpec`, and `generateQueryKeysCode`
+
+### Changed
+
+- Updated comparison links at bottom of CHANGELOG
+
 ## [0.1.4] - 2026-12-28
 
 ### Fixed
@@ -68,6 +85,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - ESM and CommonJS entry points with TypeScript declarations and zero runtime dependencies.
 
 [Unreleased]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...HEAD
+[0.2.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2

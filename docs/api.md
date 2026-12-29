@@ -277,4 +277,80 @@ type DetailKey = InferQueryKey<typeof options> // readonly ['users', 'detail', s
 type DetailContext = QueryFnContext<DetailKey>
 ```
 
-[Builder guide](./guide.md) · [Canonicalization and matching](./canonicalization-and-matching.md) · [TanStack Query v5 integration](./tanstack-query.md)
+## YAML Declarative Spec API
+
+Import the spec utilities from the `./spec` package:
+
+```ts
+import {
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+  type QueryKeysSpec,
+  type QueryNamespaceSpec,
+  type QueryKeyEntrySpec,
+  type SpecValidationIssue,
+} from 'typed-query-keys/spec'
+
+// Parse and validate a YAML spec string
+const spec = parseQueryKeysYaml(yamlString)
+
+// Validate a spec object (throws QueryKeysSpecError on failure)
+const validated = validateQueryKeysSpec(spec)
+
+// Build query keys from a validated spec
+const keys = createQueryKeysFromSpec(spec)
+
+// Generate TypeScript code from a spec
+const code = generateQueryKeysCode(spec)
+```
+
+### `parseQueryKeysYaml(yaml: string): QueryKeysSpec`
+
+Parses a YAML string into a `QueryKeysSpec` object, running the validator internally. Zero-dependency YAML subset parser with prototype-pollution protection (forbids `__proto__`, `constructor`, `prototype` keys) and depth limits (max 16 levels).
+
+### `validateQueryKeysSpec(input: unknown): QueryKeysSpec`
+
+Strictly validates a `QueryKeysSpec` object, checking for:
+- Forbidden prototype-pollution keys (`__proto__`, `constructor`, `prototype`)
+- Maximum nesting depth (16 levels)
+- Unknown keys at each level
+- Invalid `normalizeIds` values (`preserve` | `string`)
+- Invalid `canonicalize` boolean values
+- Invalid topic strings
+- Invalid namespace names (must be identifiers)
+- Invalid param types (`string`, `number`, `boolean`, `string?`, `number?`, `boolean?`, `unknown`)
+- Duplicate keys and names
+
+### `generateQueryKeysCode(spec: QueryKeysSpec): string`
+
+Generates literal-preserving TypeScript code from a validated spec. The generated code exports query key factories and merge functions, preserving the exact literal tuple types from the spec.
+
+### `./spec` package export
+
+The `./spec` subpath export provides:
+
+```ts
+import {
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+} from 'typed-query-keys/spec'
+```
+
+### JSON Schema
+
+The project includes a JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` for editor autocomplete and validation. The schema covers the full spec structure including `version`, `defaults`, and `namespaces` with nested `keys` and `scopes`, prohibiting prototype-pollution keys.
+
+## CLI
+
+The `typed-query-keys` CLI provides two subcommands:
+
+- `typed-query-keys validate <yaml-file>` - Validate a YAML spec file and exit with 0 on success, non-zero on validation errors
+- `typed-query-keys generate <yaml-file> <output-dir>` - Generate TypeScript code from a YAML spec file
+
+Both subcommands read from stdin or file arguments and output results to stdout or specified directories.
+
+[Canonicalization and matching](./canonicalization-and-matching.md) · [API reference](./api.md) · [TanStack Query v5 integration](./tanstack-query.md)

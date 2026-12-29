@@ -37,6 +37,56 @@ users.make(['list', { active: true }])  // readonly ['users', 'list', { readonly
 users.all                               // readonly ['users']
 ```
 
+## 선언형 YAML 스펙과 코드 생성
+
+쿼리 키를 YAML로 한 번 선언하고 검증한 뒤, 런타임 의존성 없이 리터럴 튜플 추론을 유지하는 엄격한 TypeScript 코드를 생성할 수 있습니다.
+
+```yaml
+# query-keys.yaml
+version: 1
+defaults:
+  normalizeIds: string
+namespaces:
+  users:
+    keys:
+      list:
+        static: [active]
+        filters:
+          q: string?
+          page: number?
+      detail:
+        params:
+          id: number
+    scopes:
+      admin:
+        keys:
+          audit:
+            static: [audit]
+```
+
+```sh
+# 스펙 검증 (오류가 있으면 0이 아닌 코드로 종료)
+typed-query-keys validate query-keys.yaml
+
+# 타입이 적용된 쿼리 키 코드를 stdout 또는 파일로 생성
+typed-query-keys generate query-keys.yaml -o src/query-keys.ts
+```
+
+```ts
+import {
+  createQueryKeysFromSpec,
+  generateQueryKeysCode,
+  parseQueryKeysYaml,
+  validateQueryKeysSpec,
+} from 'typed-query-keys/spec'
+
+const spec = parseQueryKeysYaml(yamlSource) // 파싱과 검증을 함께 수행
+const code = generateQueryKeysCode(spec)     // createQueryKeys/mergeQueryKeys 기반 타입 코드
+const queryKeys = createQueryKeysFromSpec(spec)
+```
+
+에디터 자동완성과 CI 검사용 JSON Schema는 `schema/query-keys.schema.json`에 있습니다.
+
 ## 왜 `typed-query-keys`인가?
 
 | | `typed-query-keys` | 수동 `as const` | `@lukemorales/query-key-factory` | `react-query-kit` |

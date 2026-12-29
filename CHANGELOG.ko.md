@@ -6,6 +6,23 @@
 
 ## [미출시]
 
+## [0.2.0] - 2026-12-29
+
+### 추가
+
+- YAML-first 선언적 스펙 (`src/spec/`)로 계층형 쿼리 키를 코드 우선 YAML로 정의
+- 프로토타입 오염 보호와 깊이 제한이 있는 제로 의존성 YAML 부분 파서 (`parseQueryKeysYaml`)
+- 프로토타입 오염 및 깊이 가드가 있는 엄격한 검증자 (`validateQueryKeysSpec`)
+- 검증된 스펙을 쿼리 키 객체로 컴파일하는 런타임 빌더 (`createQueryKeysFromSpec`)
+- 스펙으로부터 타입이 붙은 키 팩토리를 생성하는 리터럴 보존 TypeScript 코드젠 (`generateQueryKeysCode`)
+- YAML 스펙 검증 및 TypeScript 코드 생성을 위한 CLI (`typed-query-keys validate|generate`)
+- 편집기 검증 및 타입 안정성을 위한 JSON Schema Draft 2020-12 (`schema/query-keys.schema.json`)
+- `./spec` 패키지 내보내기: `parseQueryKeysYaml`, `validateQueryKeysSpec`, `createQueryKeysFromSpec`, `generateQueryKeysCode`
+
+### 변경
+
+- CHANGELOG 하단 비교 링크 업데이트
+
 ## [0.1.4] - 2026-12-28
 
 ### 수정
@@ -68,6 +85,7 @@
 - TypeScript 선언을 포함하는 ESM 및 CommonJS 진입점과 런타임 의존성 0개.
 
 [미출시]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...HEAD
+[0.2.0]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/typed-query-keys/compare/v0.1.1...v0.1.2

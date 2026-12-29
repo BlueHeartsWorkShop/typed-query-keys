@@ -1,6 +1,6 @@
 {
   "name": "typed-query-keys",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Zero-dependency, type-safe hierarchical query key builder for TanStack Query with literal tuple inference, deterministic canonicalization, prefix matching, and queryOptions helpers.",
   "license": "MIT",
   "type": "module",
@@ -31,6 +31,9 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "typed-query-keys": "./dist/cli.mjs"
+  },
   "exports": {
     ".": {
       "import": {
@@ -42,9 +45,27 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./spec": {
+      "import": {
+        "types": "./dist/spec/index.d.ts",
+        "default": "./dist/spec/index.mjs"
+      },
+      "require": {
+        "types": "./dist/spec/index.d.cts",
+        "default": "./dist/spec/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "README.ko.md", "LICENSE", "CHANGELOG.md", "CHANGELOG.ko.md"],
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    "README.ko.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CHANGELOG.ko.md"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",

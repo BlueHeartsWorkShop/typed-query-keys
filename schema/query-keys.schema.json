@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json",
+  "title": "typed-query-keys declarative query keys spec",
+  "description": "A YAML-first declarative specification for typed hierarchical query keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["namespaces"],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Spec format version."
+    },
+    "defaults": {
+      "$ref": "#/$defs/defaults"
+    },
+    "namespaces": {
+      "type": "object",
+      "description": "Named query key namespaces.",
+      "additionalProperties": false,
+      "propertyNames": {
+        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
+        "not": {
+          "enum": ["__proto__", "constructor", "prototype"]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z_$][A-Za-z0-9_$]*$": {
+          "$ref": "#/$defs/namespace"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+    },
+    "paramType": {
+      "type": "string",
+      "enum": ["string", "number", "boolean", "string?", "number?", "boolean?", "unknown"]
+    },
+    "normalizeIds": {
+      "type": "string",
+      "enum": ["preserve", "string"]
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "normalizeIds": {
+          "$ref": "#/$defs/normalizeIds"
+        },
+        "canonicalize": {
+          "type": "boolean"
+        }
+      }
+    },
+    "paramTypeMap": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/paramType"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "not": {
+          "enum": ["__proto__", "constructor", "prototype"]
+        }
+      }
+    },
+    "keyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "params": {
+          "$ref": "#/$defs/paramTypeMap"
+        },
+        "filters": {
+          "$ref": "#/$defs/paramTypeMap"
+        },
+        "static": {
+          "type": "array",
+          "items": {
+            "type": ["string", "number", "boolean"]
+          }
+        }
+      }
+    },
+    "namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalizeIds": {
+          "$ref": "#/$defs/normalizeIds"
+        },
+        "canonicalize": {
+          "type": "boolean"
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
+            "not": {
+              "enum": ["__proto__", "constructor", "prototype"]
+            }
+          },
+          "patternProperties": {
+            "^[A-Za-z_$][A-Za-z0-9_$]*$": {
+              "$ref": "#/$defs/keyEntry"
+            }
+          }
+        },
+        "scopes": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
+            "not": {
+              "enum": ["__proto__", "constructor", "prototype"]
+            }
+          },
+          "patternProperties": {
+            "^[A-Za-z_$][A-Za-z0-9_$]*$": {
+              "$ref": "#/$defs/namespace"
+            }
+          }
+        }
+      }
+    }
+  }
+}
