@@ -249,4 +249,25 @@ type RootKey = InferQueryKey<typeof userKeys>          // readonly ['users']
 
 With TanStack's default hash, keep key values JSON-serializable. Convert `bigint` IDs to strings and represent dates, maps, and sets explicitly. See [cache key compatibility](./canonicalization-and-matching.md#cache-key-compatibility).
 
+## Using a YAML spec
+
+You can define your query key registry declaratively in YAML and generate strictly typed builders for TanStack Query:
+
+```sh
+npx typed-query-keys generate ./query-keys.yaml -o ./src/query-keys.generated.ts
+```
+
+```ts
+import { queryOptions } from '@tanstack/react-query'
+import { queryKeys } from './query-keys.generated'
+
+export const userOptions = (id: number) =>
+  queryOptions({
+    queryKey: queryKeys.users.detail({ id }),
+    queryFn: ({ signal }) => fetchUser(id, signal),
+  })
+```
+
+See the [YAML Spec guide](./yaml-spec.md) for the full schema, validation API, and CLI reference.
+
 [Builder guide](./guide.md) · [API reference](./api.md) · [Comparison](./comparison.md)

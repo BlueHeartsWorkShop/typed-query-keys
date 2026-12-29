@@ -11,12 +11,18 @@ hero:
       text: 시작하기
       link: /ko/guide
     - theme: alt
+      text: YAML 스펙
+      link: /ko/yaml-spec
+    - theme: alt
       text: API
       link: /ko/api
     - theme: alt
       text: GitHub
       link: https://github.com/BlueHeartsWorkShop/typed-query-keys
 features:
+  - title: 선언형 YAML 스펙
+    details: 네임스페이스, 스코프, 파라미터, 필터를 YAML에 한 번 정의하고 추가 의존성 없이 검증·컴파일·타입 빌더 코드 생성을 수행합니다.
+    link: /ko/yaml-spec
   - title: 리터럴 튜플 추론
     details: 토픽, ID, 필터를 읽기 전용 튜플의 정확한 타입으로 유지합니다.
   - title: 계층형 접두사
@@ -42,4 +48,24 @@ users.make(['list', { active: true }])  // readonly ['users', 'list', { readonly
 users.all                               // readonly ['users']
 ```
 
-[TanStack Query v5 연동](/ko/tanstack-query) · [정규화와 매칭](/ko/canonicalization-and-matching)
+## 선언형 YAML 빠른 시작
+
+```yaml
+version: 1
+namespaces:
+  users:
+    keys:
+      list:
+        filters:
+          active: boolean?
+      detail:
+        params:
+          id: number
+```
+
+```sh
+npx typed-query-keys validate ./query-keys.yaml
+npx typed-query-keys generate ./query-keys.yaml -o ./src/query-keys.generated.ts
+```
+
+[YAML 스펙 가이드](/ko/yaml-spec) · [TanStack Query v5 연동](/ko/tanstack-query) · [정규화와 매칭](/ko/canonicalization-and-matching)

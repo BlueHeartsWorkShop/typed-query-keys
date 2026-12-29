@@ -6,6 +6,7 @@ const siteUrl = `https://blueheartsworkshop.github.io${base}`
 
 const pages = [
   ['guide', 'Guide', '가이드'],
+  ['yaml-spec', 'YAML Spec', 'YAML 스펙'],
   ['tanstack-query', 'TanStack Query v5', 'TanStack Query v5'],
   ['canonicalization-and-matching', 'Canonicalization and Matching', '정규화와 매칭'],
   ['comparison', 'Comparison', '비교'],
@@ -72,10 +73,10 @@ export default defineConfig({
       label: 'English',
       lang: 'en',
       themeConfig: {
-        nav: [en[0], en[1], en[4]],
+        nav: [en[0], en[2], en[5]],
         sidebar: [
-          { text: 'Guide', items: en.slice(0, 4) },
-          { text: 'Reference', items: en.slice(4) },
+          { text: 'Guide', items: en.slice(0, 5) },
+          { text: 'Reference', items: en.slice(5) },
         ],
         editLink: { pattern: `${repoUrl}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
         footer: { message: 'Released under the MIT License.', copyright: 'Copyright © BlueHeartsWorkShop' },
@@ -87,10 +88,10 @@ export default defineConfig({
       link: '/ko/',
       description: '런타임 의존성 없이 타입 안전한 쿼리 키를 만들고 정규화하고 비교합니다.',
       themeConfig: {
-        nav: [ko[0], ko[1], ko[4]],
+        nav: [ko[0], ko[2], ko[5]],
         sidebar: [
-          { text: '가이드', items: ko.slice(0, 4) },
-          { text: '레퍼런스', items: ko.slice(4) },
+          { text: '가이드', items: ko.slice(0, 5) },
+          { text: '레퍼런스', items: ko.slice(5) },
         ],
         outline: { label: '이 페이지 목차' },
         docFooter: { prev: '이전 페이지', next: '다음 페이지' },

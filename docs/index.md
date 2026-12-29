@@ -11,12 +11,18 @@ hero:
       text: Get started
       link: /guide
     - theme: alt
+      text: YAML Spec
+      link: /yaml-spec
+    - theme: alt
       text: API
       link: /api
     - theme: alt
       text: GitHub
       link: https://github.com/BlueHeartsWorkShop/typed-query-keys
 features:
+  - title: Declarative YAML Spec
+    details: Define namespaces, scopes, params, and filters once in YAML, then validate, compile, or generate typed builders with zero extra dependencies.
+    link: /yaml-spec
   - title: Literal tuple inference
     details: Keep topics, IDs, and filters precisely typed as readonly tuples.
   - title: Hierarchical prefixes
@@ -42,4 +48,24 @@ users.make(['list', { active: true }])  // readonly ['users', 'list', { readonly
 users.all                               // readonly ['users']
 ```
 
-[TanStack Query v5 integration](./tanstack-query.md) · [Canonicalization and matching](./canonicalization-and-matching.md)
+## Declarative YAML quick start
+
+```yaml
+version: 1
+namespaces:
+  users:
+    keys:
+      list:
+        filters:
+          active: boolean?
+      detail:
+        params:
+          id: number
+```
+
+```sh
+npx typed-query-keys validate ./query-keys.yaml
+npx typed-query-keys generate ./query-keys.yaml -o ./src/query-keys.generated.ts
+```
+
+[YAML Spec guide](./yaml-spec.md) · [TanStack Query v5 integration](./tanstack-query.md) · [Canonicalization and matching](./canonicalization-and-matching.md)

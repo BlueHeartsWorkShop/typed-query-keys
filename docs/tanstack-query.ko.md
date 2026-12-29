@@ -249,4 +249,25 @@ type RootKey = InferQueryKey<typeof userKeys>          // readonly ['users']
 
 TanStack의 기본 해시를 사용한다면 키 값을 JSON으로 직렬화할 수 있게 유지하세요. `bigint` ID는 문자열로 바꾸고, 날짜·Map·Set은 명시적인 형태로 표현합니다. [캐시 키 호환성](./canonicalization-and-matching.ko.md)을 참고하세요.
 
+## YAML 스펙으로 키 생성하기
+
+쿼리 키 레지스트리를 YAML에 선언형으로 정의하고 TanStack Query용 타입 빌더를 생성할 수 있습니다.
+
+```sh
+npx typed-query-keys generate ./query-keys.yaml -o ./src/query-keys.generated.ts
+```
+
+```ts
+import { queryOptions } from '@tanstack/react-query'
+import { queryKeys } from './query-keys.generated'
+
+export const userOptions = (id: number) =>
+  queryOptions({
+    queryKey: queryKeys.users.detail({ id }),
+    queryFn: ({ signal }) => fetchUser(id, signal),
+  })
+```
+
+전체 스키마, 검증 API, CLI 레퍼런스는 [YAML 스펙 가이드](./yaml-spec.ko.md)를 참고하세요.
+
 [빌더 가이드](./guide.ko.md) · [API 레퍼런스](./api.ko.md) · [비교](./comparison.ko.md)
