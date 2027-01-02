@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- YAML parser: unquoted values starting with `|`, `>`, `&`, `*`, or `!` are now errors instead of strings (for example `>=` or `!important`); quote them
+- YAML parser: plain keys starting with `&`, `*`, or `!` and nested lists written on one line (`- - a`) are now errors; quote them to use them as text
+- YAML parser: ` #` after a quote inside unquoted text now starts a comment, so `say "hi # there"` reads as `say "hi`; quote the whole value to keep it
+
 ### Fixed
 
 - YAML parser: a quote inside a plain value (`Bob's room # note`) no longer hides the trailing comment

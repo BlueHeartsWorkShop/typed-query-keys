@@ -31,17 +31,23 @@ function pollutionError(key: string, path: string): never {
 
 /**
  * A quote only opens a quoted scalar where a value or key can start.
- * Elsewhere it is part of a plain scalar, as in `Bob's room`.
+ * Elsewhere it is part of a plain scalar, as in `Bob's room` or `Hello, 'twas`.
+ * `[`, `{` and `,` only start a new value inside a flow collection.
  */
-function opensQuote(input: string, index: number): boolean {
+function opensQuote(input: string, index: number, inFlow: boolean): boolean {
   const before = input.slice(0, index).trimEnd()
   if (before === '') return true
-  if (/[:[{,]$/.test(before)) return true
-  return /^\s*(?:-\s+)*-$/.test(before) && before.length < index
+  if (inFlow) return /[:[{,]$/.test(before)
+  const node = input.slice(0, index).replace(/^\s*(?:-\s+)*/, '')
+  if (node === '') return true
+  if (!/:\s+$/.test(node)) return false
+  const key = node.trimEnd().slice(0, -1)
+  return /^["']/.test(key) || !/:\s/.test(key)
 }
 
 function stripComment(input: string): string {
   let quote: '"' | "'" | null = null
+  let flow = 0
   for (let index = 0; index < input.length; index += 1) {
     const char = input.charAt(index)
     if (quote === '"') {
@@ -55,8 +61,13 @@ function stripComment(input: string): string {
         if (input.charAt(index + 1) === "'") index += 1
         else quote = null
       }
-    } else if ((char === '"' || char === "'") && opensQuote(input, index)) {
+    } else if ((char === '"' || char === "'") && opensQuote(input, index, flow > 0)) {
       quote = char
+    } else if ((char === '[' || char === '{') && opensQuote(input, index, flow > 0)) {
+      // A bracket opens a flow collection only where a value can start.
+      flow += 1
+    } else if ((char === ']' || char === '}') && flow > 0) {
+      flow -= 1
     } else if (char === '#' && (index === 0 || /\s/.test(input.charAt(index - 1)))) {
       return input.slice(0, index)
     }
@@ -77,7 +88,7 @@ function findTopLevelColon(text: string): number {
         if (text[index + 1] === "'") index += 1
         else quote = null
       }
-    } else if ((char === '"' || char === "'") && opensQuote(text, index)) {
+    } else if ((char === '"' || char === "'") && opensQuote(text, index, depth > 0)) {
       quote = char
     } else if (char === '[' || char === '{') {
       depth += 1
@@ -313,7 +324,7 @@ class InlineParser {
     }
     const key = this.text.slice(start, this.index).trim()
     if (key.length === 0) yamlError(line, 'Expected an inline object key')
-    return key
+    return checkPlainKey(key, line)
   }
 
   private parseObject(): Record<string, unknown> {
@@ -370,6 +381,13 @@ function parseInlineValue(text: string, line: number, depth: number): unknown {
   return new InlineParser(text, line, depth).parse()
 }
 
+function checkPlainKey(key: string, line: number): string {
+  if (/^[&*!]/.test(key)) {
+    yamlError(line, 'Anchors, aliases, and tags are not supported; quote the key')
+  }
+  return key
+}
+
 function parseKeyToken(keyRaw: string, line: number): string {
   if (keyRaw.startsWith('"')) {
     const result = parseDoubleQuoted(keyRaw, 0, line)
@@ -381,7 +399,7 @@ function parseKeyToken(keyRaw: string, line: number): string {
     if (keyRaw.slice(result.next).trim().length > 0) yamlError(line, 'Invalid quoted key')
     return result.value
   }
-  return keyRaw
+  return checkPlainKey(keyRaw, line)
 }
 
 class YamlParser {
@@ -494,6 +512,8 @@ class YamlParser {
         } else {
           result.push(null)
         }
+      } else if (isSequenceStart(rest)) {
+        yamlError(line.line, 'Nested lists on one line are not supported')
       } else if (tryBlockMapping(rest) !== null) {
         result.push(this.parseMapping(itemIndent, depth + 1, { text: rest, lineNo: line.line }))
       } else {

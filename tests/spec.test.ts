@@ -256,4 +256,33 @@ describe('parseQueryKeysYaml edge syntax', () => {
       'not supported',
     )
   })
+
+  it.each(['&a id', '*id', '!!str id'])('rejects unsupported key %s', (key) => {
+    const head = 'namespaces:\n  u:\n    keys:\n      all:\n'
+    expect(() => parseQueryKeysYaml(`${head}        params:\n          ${key}: number\n`)).toThrow('not supported')
+    expect(() => parseQueryKeysYaml(`${head}        params: {${key}: number}\n`)).toThrow('not supported')
+  })
+
+  it('rejects a nested list written on one line', () => {
+    expect(() =>
+      parseQueryKeysYaml('namespaces:\n  u:\n    keys:\n      all:\n        static:\n        - - a\n'),
+    ).toThrow('not supported')
+  })
+
+  it('keeps quoted hashes in values, list items, and flow collections', () => {
+    const spec = parseQueryKeysYaml(
+      'namespaces:\n  a:\n    topic: \'v # w\' # c\n    keys:\n      all:\n        static:\n        - \'x # y\'\n      one: {static: [\'r # s\', "t, # u"]}\n',
+    )
+    expect(spec.namespaces.a?.topic).toBe('v # w')
+    expect(spec.namespaces.a?.keys?.all?.static).toEqual(['x # y'])
+    expect(spec.namespaces.a?.keys?.one?.static).toEqual(['r # s', 't, # u'])
+  })
+
+  it.each([
+    ["Hello: it's 'x # c", "Hello: it's 'x"],
+    ["a[ 'b # c", "a[ 'b"],
+    ['say "hi # there"', 'say "hi'],
+  ])('reads the plain value %s', (raw, expected) => {
+    expect(parseQueryKeysYaml(`namespaces:\n  a:\n    topic: ${raw}\n`).namespaces.a?.topic).toBe(expected)
+  })
 })
