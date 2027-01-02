@@ -16,7 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- YAML parser: a leading `---` and a trailing `...` are accepted, and a second document is reported as unsupported
+- YAML parser: a leading `---` and a trailing `...`, which used to fail, are now accepted; content after `...` or a second `---` is reported as unsupported
 - YAML parser: an unquoted value containing commas or brackets (`a, b`) is read as one string outside `[ ]` and `{ }` instead of failing
 - YAML parser: a quote inside a plain value (`Bob's room # note`) no longer hides the trailing comment
 - YAML parser: block scalars, anchors, aliases, and tags are rejected instead of being read as plain strings

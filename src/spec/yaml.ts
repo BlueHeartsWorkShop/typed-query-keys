@@ -547,9 +547,9 @@ function preprocess(yaml: string): SourceLine[] {
     if (trimmedEnd.trim().length === 0) continue
     // Markers count only at the start of a line; an indented one is ordinary content.
     if (trimmedEnd === '---' || trimmedEnd === '...') {
-      // A second marker also ends the first document when that one is empty.
-      if (lines.length > 0 || documentStarted) documentEnded = true
-      if (trimmedEnd === '---') documentStarted = true
+      // Nothing may follow `...`, or a second `---`, even when the first document is empty.
+      if (trimmedEnd === '...' || lines.length > 0 || documentStarted) documentEnded = true
+      documentStarted = true
       continue
     }
     if (documentEnded) yamlError(number + 1, 'Multiple YAML documents are not supported')
