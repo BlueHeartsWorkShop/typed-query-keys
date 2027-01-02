@@ -282,6 +282,8 @@ describe('parseQueryKeysYaml edge syntax', () => {
     ["Hello: it's 'x # c", "Hello: it's 'x"],
     ["a[ 'b # c", "a[ 'b"],
     ['say "hi # there"', 'say "hi'],
+    ['a, b', 'a, b'],
+    ['x [y], {z}', 'x [y], {z}'],
   ])('reads the plain value %s', (raw, expected) => {
     expect(parseQueryKeysYaml(`namespaces:\n  a:\n    topic: ${raw}\n`).namespaces.a?.topic).toBe(expected)
   })

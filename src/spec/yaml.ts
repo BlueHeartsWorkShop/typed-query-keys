@@ -204,6 +204,7 @@ function convertPlainScalar(raw: string): unknown {
 
 class InlineParser {
   private index = 0
+  private flow = 0
 
   constructor(
     private readonly text: string,
@@ -236,6 +237,7 @@ class InlineParser {
         yamlError(this.line, `Maximum nesting depth of ${MAX_DEPTH} exceeded`)
       }
       const value = this.parseArray()
+      this.flow -= 1
       this.depth -= 1
       return value
     }
@@ -245,6 +247,7 @@ class InlineParser {
         yamlError(this.line, `Maximum nesting depth of ${MAX_DEPTH} exceeded`)
       }
       const value = this.parseObject()
+      this.flow -= 1
       this.depth -= 1
       return value
     }
@@ -265,6 +268,8 @@ class InlineParser {
       )
     }
     const start = this.index
+    // Outside `[ ]` and `{ }`, commas and brackets are part of the plain value.
+    if (this.flow === 0) this.index = this.text.length
     while (this.index < this.text.length) {
       const current = this.text.charAt(this.index)
       if (current === ',' || current === ']' || current === '}') break
@@ -275,6 +280,7 @@ class InlineParser {
 
   private parseArray(): unknown[] {
     this.index += 1
+    this.flow += 1
     const result: unknown[] = []
     this.skipSpaces()
     if (this.text.charAt(this.index) === ']') {
@@ -329,6 +335,7 @@ class InlineParser {
 
   private parseObject(): Record<string, unknown> {
     this.index += 1
+    this.flow += 1
     const result = Object.create(null) as Record<string, unknown>
     this.skipSpaces()
     if (this.text.charAt(this.index) === '}') {

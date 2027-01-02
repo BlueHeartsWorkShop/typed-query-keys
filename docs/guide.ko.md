@@ -35,7 +35,7 @@ YAML 문자열을 `QueryKeysSpec` 객체로 파싱하며, 내부에서 검증자
 
 ### JSON Schema
 
-`schema/query-keys.schema.json`에 있는 JSON Schema Draft 2020-12 정의는 편집기 자동완성과 스펙 형식 검증을 제공합니다. `version`, `defaults`, 및 `namespaces`를 다루며, `keys`와 `scopes`의 중첩도 지원하고 프로토타입 오염 키를 금지합니다.
+`schema/query-keys.schema.json`([게시본](https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json))에 있는 JSON Schema Draft 2020-12 정의는 편집기 자동완성과 스펙 형식 검증을 제공합니다. `version`, `defaults`, 및 `namespaces`를 다루며, `keys`와 `scopes`의 중첩도 지원하고 프로토타입 오염 키를 금지합니다.
 
 ### CLI
 

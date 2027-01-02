@@ -342,7 +342,7 @@ import {
 
 ### JSON Schema
 
-The project includes a JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` for editor autocomplete and validation. The schema covers the full spec structure including `version`, `defaults`, and `namespaces` with nested `keys` and `scopes`, prohibiting prototype-pollution keys.
+The project includes a JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` ([published copy](https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json)) for editor autocomplete and validation. The schema covers the full spec structure including `version`, `defaults`, and `namespaces` with nested `keys` and `scopes`, prohibiting prototype-pollution keys.
 
 ## CLI
 

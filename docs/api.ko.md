@@ -342,7 +342,7 @@ import {
 
 ### JSON Schema
 
-프로젝트는 `schema/query-keys.schema.json`에 JSON Schema Draft 2020-12 정의를 포함하고 있습니다. 편집기 자동완성과 검증을 위해 `version`, `defaults`, 및 `namespaces`가 포함된 전체 스펙 구조를 다루며, `keys`와 `scopes`의 중첩도 지원합니다. 프로토타입 오염 키를 금지합니다.
+프로젝트는 `schema/query-keys.schema.json`([게시본](https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json))에 JSON Schema Draft 2020-12 정의를 포함하고 있습니다. 편집기 자동완성과 검증을 위해 `version`, `defaults`, 및 `namespaces`가 포함된 전체 스펙 구조를 다루며, `keys`와 `scopes`의 중첩도 지원합니다. 프로토타입 오염 키를 금지합니다.
 
 ## CLI
 

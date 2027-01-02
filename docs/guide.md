@@ -35,7 +35,7 @@ Generates literal-preserving TypeScript code from a validated spec. The generate
 
 ### JSON Schema
 
-A JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` provides editor autocomplete and validation for the YAML spec format, covering `version`, `defaults`, and `namespaces` with nested `keys` and `scopes`, and prohibiting prototype-pollution keys.
+A JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` ([published copy](https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json)) provides editor autocomplete and validation for the YAML spec format, covering `version`, `defaults`, and `namespaces` with nested `keys` and `scopes`, and prohibiting prototype-pollution keys.
 
 ### CLI
 
