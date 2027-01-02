@@ -1,3 +1,6 @@
+import { copyFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 
 const repoUrl = 'https://github.com/BlueHeartsWorkShop/typed-query-keys'
@@ -27,6 +30,14 @@ const ko = navigation(true)
 export default defineConfig({
   base,
   cleanUrls: true,
+  // Serve the JSON Schema at its `$id` URL without keeping a second copy in docs/public.
+  buildEnd({ outDir }) {
+    mkdirSync(join(outDir, 'schema'), { recursive: true })
+    copyFileSync(
+      fileURLToPath(new URL('../../schema/query-keys.schema.json', import.meta.url)),
+      join(outDir, 'schema', 'query-keys.schema.json'),
+    )
+  },
   lastUpdated: true,
   title: 'typed-query-keys',
   description: 'Build, canonicalize, and match type-safe query keys with zero runtime dependencies.',

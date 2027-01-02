@@ -29,8 +29,25 @@ function pollutionError(key: string, path: string): never {
   ])
 }
 
+/**
+ * A quote only opens a quoted scalar where a value or key can start.
+ * Elsewhere it is part of a plain scalar, as in `Bob's room` or `Hello, 'twas`.
+ * `[`, `{` and `,` only start a new value inside a flow collection.
+ */
+function opensQuote(input: string, index: number, inFlow: boolean): boolean {
+  const before = input.slice(0, index).trimEnd()
+  if (before === '') return true
+  if (inFlow) return /[:[{,]$/.test(before)
+  const node = input.slice(0, index).replace(/^\s*(?:-\s+)*/, '')
+  if (node === '') return true
+  if (!/:\s+$/.test(node)) return false
+  const key = node.trimEnd().slice(0, -1)
+  return /^["']/.test(key) || !/:\s/.test(key)
+}
+
 function stripComment(input: string): string {
   let quote: '"' | "'" | null = null
+  let flow = 0
   for (let index = 0; index < input.length; index += 1) {
     const char = input.charAt(index)
     if (quote === '"') {
@@ -44,8 +61,13 @@ function stripComment(input: string): string {
         if (input.charAt(index + 1) === "'") index += 1
         else quote = null
       }
-    } else if (char === '"' || char === "'") {
+    } else if ((char === '"' || char === "'") && opensQuote(input, index, flow > 0)) {
       quote = char
+    } else if ((char === '[' || char === '{') && opensQuote(input, index, flow > 0)) {
+      // A bracket opens a flow collection only where a value can start.
+      flow += 1
+    } else if ((char === ']' || char === '}') && flow > 0) {
+      flow -= 1
     } else if (char === '#' && (index === 0 || /\s/.test(input.charAt(index - 1)))) {
       return input.slice(0, index)
     }
@@ -66,7 +88,7 @@ function findTopLevelColon(text: string): number {
         if (text[index + 1] === "'") index += 1
         else quote = null
       }
-    } else if (char === '"' || char === "'") {
+    } else if ((char === '"' || char === "'") && opensQuote(text, index, depth > 0)) {
       quote = char
     } else if (char === '[' || char === '{') {
       depth += 1
@@ -182,6 +204,7 @@ function convertPlainScalar(raw: string): unknown {
 
 class InlineParser {
   private index = 0
+  private flow = 0
 
   constructor(
     private readonly text: string,
@@ -214,6 +237,7 @@ class InlineParser {
         yamlError(this.line, `Maximum nesting depth of ${MAX_DEPTH} exceeded`)
       }
       const value = this.parseArray()
+      this.flow -= 1
       this.depth -= 1
       return value
     }
@@ -223,6 +247,7 @@ class InlineParser {
         yamlError(this.line, `Maximum nesting depth of ${MAX_DEPTH} exceeded`)
       }
       const value = this.parseObject()
+      this.flow -= 1
       this.depth -= 1
       return value
     }
@@ -236,7 +261,15 @@ class InlineParser {
       this.index = result.next
       return result.value
     }
+    if (/[|>&*!]/.test(char)) {
+      yamlError(
+        this.line,
+        'Block scalars, anchors, aliases, and tags are not supported; quote the value to use it as text',
+      )
+    }
     const start = this.index
+    // Outside `[ ]` and `{ }`, commas and brackets are part of the plain value.
+    if (this.flow === 0) this.index = this.text.length
     while (this.index < this.text.length) {
       const current = this.text.charAt(this.index)
       if (current === ',' || current === ']' || current === '}') break
@@ -247,6 +280,7 @@ class InlineParser {
 
   private parseArray(): unknown[] {
     this.index += 1
+    this.flow += 1
     const result: unknown[] = []
     this.skipSpaces()
     if (this.text.charAt(this.index) === ']') {
@@ -296,11 +330,12 @@ class InlineParser {
     }
     const key = this.text.slice(start, this.index).trim()
     if (key.length === 0) yamlError(line, 'Expected an inline object key')
-    return key
+    return checkPlainKey(key, line)
   }
 
   private parseObject(): Record<string, unknown> {
     this.index += 1
+    this.flow += 1
     const result = Object.create(null) as Record<string, unknown>
     this.skipSpaces()
     if (this.text.charAt(this.index) === '}') {
@@ -353,6 +388,13 @@ function parseInlineValue(text: string, line: number, depth: number): unknown {
   return new InlineParser(text, line, depth).parse()
 }
 
+function checkPlainKey(key: string, line: number): string {
+  if (/^[&*!]/.test(key)) {
+    yamlError(line, 'Anchors, aliases, and tags are not supported; quote the key')
+  }
+  return key
+}
+
 function parseKeyToken(keyRaw: string, line: number): string {
   if (keyRaw.startsWith('"')) {
     const result = parseDoubleQuoted(keyRaw, 0, line)
@@ -364,7 +406,7 @@ function parseKeyToken(keyRaw: string, line: number): string {
     if (keyRaw.slice(result.next).trim().length > 0) yamlError(line, 'Invalid quoted key')
     return result.value
   }
-  return keyRaw
+  return checkPlainKey(keyRaw, line)
 }
 
 class YamlParser {
@@ -439,6 +481,9 @@ class YamlParser {
         const next = this.peek()
         if (next !== undefined && next.indent > indent) {
           value = this.parseNode(next.indent, depth + 1)
+        } else if (next !== undefined && next.indent === indent && isSequenceStart(next.text)) {
+          // A list may sit at the same indentation as its key.
+          value = this.parseSequence(indent, depth + 1)
         } else {
           value = null
         }
@@ -474,6 +519,8 @@ class YamlParser {
         } else {
           result.push(null)
         }
+      } else if (isSequenceStart(rest)) {
+        yamlError(line.line, 'Nested lists on one line are not supported')
       } else if (tryBlockMapping(rest) !== null) {
         result.push(this.parseMapping(itemIndent, depth + 1, { text: rest, lineNo: line.line }))
       } else {
@@ -491,11 +538,21 @@ class YamlParser {
 function preprocess(yaml: string): SourceLine[] {
   const lines: SourceLine[] = []
   const rawLines = yaml.replace(/^\uFEFF/, '').split(/\r?\n/)
+  let documentStarted = false
+  let documentEnded = false
   for (let number = 0; number < rawLines.length; number += 1) {
     const raw = rawLines[number] ?? ''
     const withoutComment = stripComment(raw)
     const trimmedEnd = withoutComment.trimEnd()
     if (trimmedEnd.trim().length === 0) continue
+    // Markers count only at the start of a line; an indented one is ordinary content.
+    if (trimmedEnd === '---' || trimmedEnd === '...') {
+      // Nothing may follow `...`, or a second `---`, even when the first document is empty.
+      if (trimmedEnd === '...' || lines.length > 0 || documentStarted) documentEnded = true
+      documentStarted = true
+      continue
+    }
+    if (documentEnded) yamlError(number + 1, 'Multiple YAML documents are not supported')
     let indent = 0
     while (trimmedEnd.charAt(indent) === ' ') indent += 1
     if (trimmedEnd.charAt(indent) === '\t') {

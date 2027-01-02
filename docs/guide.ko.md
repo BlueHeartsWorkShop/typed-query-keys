@@ -4,40 +4,6 @@
 
 쿼리 키는 캐시 데이터를 식별하는 순서 있는 배열입니다. 가장 넓은 범위부터 시작해 결과를 결정하는 작업 이름과 인수를 뒤에 붙입니다. 멀티테넌트 애플리케이션에서는 테넌트에 따라 결과가 달라지는 모든 키에 테넌트 ID를 포함하세요.
 
-## 키 생성과 조합
-
-`createQueryKeys(topic, options?)`는 문자열 토픽 하나로 시작합니다. 기본 내보내기와 이름 있는 내보내기는 같은 함수입니다.
-
-| 멤버 | 동작 |
-| --- | --- |
-| `all`, `topic` | 현재 빌더의 동일한 접두사 튜플을 가리킵니다. |
-| `one(id)` | 객체나 배열도 하나의 요소로 추가합니다. |
-| `make(parts)` | 배열 하나를 받아 내부 요소를 순서대로 추가합니다. |
-| `scope(...parts)` | 요소를 0개 이상 추가하고 해당 접두사의 빌더를 반환합니다. |
-| `nest(subTopic)` | 문자열 하위 토픽을 붙인 빌더를 반환합니다. |
-| `nest(subTopic, creator)` | 중첩 빌더를 콜백에 전달하고 콜백의 결과를 반환합니다. |
-
-기능별로 이름 있는 키 팩토리가 필요하면 `createQueryKeys(topic, creator, options?)`를 사용하세요. 무효화에 쓸 접두사는 레지스트리에 노출합니다. `scope`와 `nest`는 모두 루트 옵션을 상속합니다.
-
-```ts
-import { createQueryKeys, mergeQueryKeys } from 'typed-query-keys'
-
-const projects = createQueryKeys('projects', (root) => ({
-  all: root.all,
-  tasks: (projectId: number) =>
-    root.scope(projectId).nest('tasks', (tasks) => ({
-      all: tasks.all,
-      detail: (taskId: number) => tasks.one(taskId),
-      list: (done: boolean) => tasks.make(['list', { done }]),
-    })),
-}), { normalizeIds: 'string' })
-
-const keys = mergeQueryKeys({ projects, users: createQueryKeys('users') })
-keys.projects.tasks(7).all          // ['projects', '7', 'tasks']
-keys.projects.tasks(7).detail(42)   // ['projects', '7', 'tasks', '42']
-keys.projects.tasks(7).list(false)  // ['projects', '7', 'tasks', 'list', { done: false }]
-```
-
 ## YAML 선언적 스펙
 
 `./spec` 패키지에서 다음 유틸리티를 가져옵니다:
@@ -65,18 +31,18 @@ YAML 문자열을 `QueryKeysSpec` 객체로 파싱하며, 내부에서 검증자
 
 ### `generateQueryKeysCode(spec: QueryKeysSpec): string`
 
-검증된 스펙으로부터 리터럴 보존 TypeScript 코드를 생성합니다. Generated code exports query key factories and merge functions, preserving the exact literal tuple types from the spec.
+검증된 스펙으로부터 리터럴 보존 TypeScript 코드를 생성합니다. 생성된 코드는 쿼리 키 팩토리와 병합 함수를 내보내며, 스펙의 리터럴 튜플 타입을 그대로 보존합니다.
 
 ### JSON Schema
 
-`schema/query-keys.schema.json`에 있는 JSON Schema Draft 2020-12 정의는 편집기 자동완인과 스펙 형식 검증을 제공합니다. `version`, `defaults`, 및 `namespaces`를 coverage하며, `keys`와 `scopes`의 중첩도 지원하고 프로토타입 오염 키를 금지합니다.
+`schema/query-keys.schema.json`([게시본](https://blueheartsworkshop.github.io/typed-query-keys/schema/query-keys.schema.json))에 있는 JSON Schema Draft 2020-12 정의는 편집기 자동완성과 스펙 형식 검증을 제공합니다. `version`, `defaults`, 및 `namespaces`를 다루며, `keys`와 `scopes`의 중첩도 지원하고 프로토타입 오염 키를 금지합니다.
 
 ### CLI
 
 `typed-query-keys` CLI는 두 가지 서브커맨드를 제공합니다:
 
 - `typed-query-keys validate <yaml-file>` - YAML 스펙 파일 검증
-- `typed-query-keys generate <yaml-file> <output-dir>` - YAML 스펙으로부터 TypeScript 코드 생성
+- `typed-query-keys generate <input.yaml> [-o <out.ts>]` - YAML 스펙으로부터 TypeScript 코드 생성
 
 ## 키 생성과 조합
 

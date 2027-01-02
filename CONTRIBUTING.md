@@ -2,7 +2,7 @@
 
 [한국어](#기여-안내)
 
-Use Node.js 22 or later and pnpm 12. Install the locked dependencies and run the checks used by CI.
+Use Node.js 20 or later and pnpm 12. Install the locked dependencies and run the checks used by CI.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -23,7 +23,7 @@ pnpm docs:build
 
 [English](#contributing)
 
-Node.js 22 이상과 pnpm 12를 사용합니다. 잠금 파일에 지정된 의존성을 설치하고 CI와 같은 검증을 실행합니다.
+Node.js 20 이상과 pnpm 12를 사용합니다. 잠금 파일에 지정된 의존성을 설치하고 CI와 같은 검증을 실행합니다.
 
 ```sh
 pnpm install --frozen-lockfile

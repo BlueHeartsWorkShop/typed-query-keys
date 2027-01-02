@@ -179,5 +179,6 @@ The JSON Schema is published with the package at `schema/query-keys.schema.json`
 - Prototype pollution protection rejects `__proto__`, `constructor`, and `prototype` keys in both the YAML parser and validator.
 - Nesting depth is limited to `16`.
 - Tab indentation is rejected by the YAML parser.
+- Block scalars, anchors, aliases, tags, and nested lists on one line (`- - a`) are rejected. Quote a string that starts with `|`, `>`, `&`, `*`, or `!`, and a key that starts with `&`, `*`, or `!`.
 
 [Guide](./guide.md) · [TanStack Query v5](./tanstack-query.md) · [API reference](./api.md)
