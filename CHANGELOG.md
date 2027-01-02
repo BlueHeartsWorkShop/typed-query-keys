@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - YAML parser: unquoted values starting with `|`, `>`, `&`, `*`, or `!` are now errors instead of strings (for example `>=` or `!important`); quote them
 - YAML parser: plain keys starting with `&`, `*`, or `!` and nested lists written on one line (`- - a`) are now errors; quote them to use them as text
 - YAML parser: ` #` after a quote inside unquoted text now starts a comment, so `say "hi # there"` reads as `say "hi`; quote the whole value to keep it
+- YAML parser: a quote inside unquoted text no longer protects what follows it. A list item such as `- Use one of, "type: topic"` now reads as a mapping, and inside `{ }` or `[ ]` a comma, bracket, or ` #` after such a quote splits or breaks the value (`[say "a, b"]` is two items). Quote the whole value to keep it
+- YAML parser: `- -` is a nested list and is now an error; write `- "-"` for the text
 
 ### Fixed
 
