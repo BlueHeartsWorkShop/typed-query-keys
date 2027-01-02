@@ -349,8 +349,8 @@ The project includes a JSON Schema Draft 2020-12 definition at `schema/query-key
 The `typed-query-keys` CLI provides two subcommands:
 
 - `typed-query-keys validate <yaml-file>` - Validate a YAML spec file and exit with 0 on success, non-zero on validation errors
-- `typed-query-keys generate <yaml-file> <output-dir>` - Generate TypeScript code from a YAML spec file
+- `typed-query-keys generate <input.yaml> [-o <out.ts>]` - Generate TypeScript code from a YAML spec file (`--output` also works)
 
-Both subcommands read from stdin or file arguments and output results to stdout or specified directories.
+Both subcommands take a file path; stdin is not read. `generate` writes to stdout unless `-o` names an output file.
 
 [Canonicalization and matching](./canonicalization-and-matching.md) · [API reference](./api.md) · [TanStack Query v5 integration](./tanstack-query.md)

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- YAML parser: a quote inside a plain value (`Bob's room # note`) no longer hides the trailing comment
+- YAML parser: block scalars, anchors, aliases, and tags are rejected instead of being read as plain strings
+- YAML parser: lists at the same indentation as their key are accepted
+- The JSON Schema is now served by the docs site, and the CLI usage in the docs matches the CLI
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

@@ -29,6 +29,17 @@ function pollutionError(key: string, path: string): never {
   ])
 }
 
+/**
+ * A quote only opens a quoted scalar where a value or key can start.
+ * Elsewhere it is part of a plain scalar, as in `Bob's room`.
+ */
+function opensQuote(input: string, index: number): boolean {
+  const before = input.slice(0, index).trimEnd()
+  if (before === '') return true
+  if (/[:[{,]$/.test(before)) return true
+  return /^\s*(?:-\s+)*-$/.test(before) && before.length < index
+}
+
 function stripComment(input: string): string {
   let quote: '"' | "'" | null = null
   for (let index = 0; index < input.length; index += 1) {
@@ -44,7 +55,7 @@ function stripComment(input: string): string {
         if (input.charAt(index + 1) === "'") index += 1
         else quote = null
       }
-    } else if (char === '"' || char === "'") {
+    } else if ((char === '"' || char === "'") && opensQuote(input, index)) {
       quote = char
     } else if (char === '#' && (index === 0 || /\s/.test(input.charAt(index - 1)))) {
       return input.slice(0, index)
@@ -66,7 +77,7 @@ function findTopLevelColon(text: string): number {
         if (text[index + 1] === "'") index += 1
         else quote = null
       }
-    } else if (char === '"' || char === "'") {
+    } else if ((char === '"' || char === "'") && opensQuote(text, index)) {
       quote = char
     } else if (char === '[' || char === '{') {
       depth += 1
@@ -235,6 +246,12 @@ class InlineParser {
       const result = parseSingleQuoted(this.text, this.index, this.line)
       this.index = result.next
       return result.value
+    }
+    if (/[|>&*!]/.test(char)) {
+      yamlError(
+        this.line,
+        'Block scalars, anchors, aliases, and tags are not supported; quote the value to use it as text',
+      )
     }
     const start = this.index
     while (this.index < this.text.length) {
@@ -439,6 +456,9 @@ class YamlParser {
         const next = this.peek()
         if (next !== undefined && next.indent > indent) {
           value = this.parseNode(next.indent, depth + 1)
+        } else if (next !== undefined && next.indent === indent && isSequenceStart(next.text)) {
+          // A list may sit at the same indentation as its key.
+          value = this.parseSequence(indent, depth + 1)
         } else {
           value = null
         }

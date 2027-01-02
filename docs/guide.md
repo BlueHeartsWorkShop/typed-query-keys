@@ -42,7 +42,7 @@ A JSON Schema Draft 2020-12 definition at `schema/query-keys.schema.json` provid
 The `typed-query-keys` CLI provides two subcommands:
 
 - `typed-query-keys validate <yaml-file>` - Validate a YAML spec file
-- `typed-query-keys generate <yaml-file> <output-dir>` - Generate TypeScript code from a YAML spec
+- `typed-query-keys generate <input.yaml> [-o <out.ts>]` - Generate TypeScript code from a YAML spec
 
 [ID normalization](#id-normalization)
 

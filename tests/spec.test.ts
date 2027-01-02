@@ -237,3 +237,23 @@ describe('generateQueryKeysCode', () => {
     expect(code).toContain('all: q0.nest("all").make([])')
   })
 })
+
+describe('parseQueryKeysYaml edge syntax', () => {
+  it('keeps comments out of plain values that contain a quote', () => {
+    const spec = parseQueryKeysYaml("namespaces:\n  todos:\n    topic: Bob's # note\n")
+    expect(spec.namespaces.todos?.topic).toBe("Bob's")
+  })
+
+  it('accepts a list at the same indentation as its key', () => {
+    const spec = parseQueryKeysYaml(
+      'namespaces:\n  todos:\n    keys:\n      all:\n        static:\n        - a\n        - b\n',
+    )
+    expect(spec.namespaces.todos?.keys?.all?.static).toEqual(['a', 'b'])
+  })
+
+  it.each(['*x', '&x abc', '!!str a', '|', '>'])('rejects unsupported syntax %s', (value) => {
+    expect(() => parseQueryKeysYaml(`namespaces:\n  todos:\n    topic: ${value}\n`)).toThrow(
+      'not supported',
+    )
+  })
+})
