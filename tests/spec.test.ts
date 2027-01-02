@@ -292,11 +292,13 @@ describe('parseQueryKeysYaml edge syntax', () => {
     expect(parseQueryKeysYaml('\uFEFF---\nnamespaces:\n  a:\n    topic: x\n...\n').namespaces.a?.topic).toBe('x')
   })
 
-  it.each(['namespaces: {}\n---\n', '---\n---\n', '---\n...\n', '...\n', '...\n---\n', '---\n# note\n---\n'])('rejects a second document after %j', (head) => {
+  it.each(['namespaces: {}\n---\n', '---\n---\n', '---\n...\n', '...\n', '...\n---\n', '---\n# note\n---\n'])('rejects content after %j', (head) => {
     expect(() => parseQueryKeysYaml(`${head}namespaces: {}\n`)).toThrow('Multiple YAML documents')
   })
 
   it('rejects an indented document marker', () => {
-    expect(() => parseQueryKeysYaml('namespaces: {}\n  ---\n')).toThrow('Line 2')
+    for (const marker of ['---', '...']) {
+      expect(() => parseQueryKeysYaml(`namespaces: {}\n  ${marker}\n`)).toThrow('Line 2: Unexpected indentation')
+    }
   })
 })
