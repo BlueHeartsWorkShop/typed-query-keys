@@ -179,5 +179,6 @@ JSON Schema 파일은 패키지 내 `schema/query-keys.schema.json`에 포함됩
 - 프로토타입 오염을 방지하기 위해 `__proto__`, `constructor`, `prototype` 키는 파서와 검증기 모두에서 거부됩니다.
 - 중첩 깊이 제한은 `16`입니다.
 - YAML 파서는 탭 들여쓰기를 거부합니다.
+- 블록 스칼라, 앵커, 별칭, 태그, 한 줄에 쓴 중첩 목록(`- - a`)은 거부됩니다. `|`, `>`, `&`, `*`, `!`로 시작하는 문자열과 `&`, `*`, `!`로 시작하는 키는 따옴표로 감싸세요.
 
 [가이드](./guide.ko.md) · [TanStack Query v5](./tanstack-query.ko.md) · [API 레퍼런스](./api.ko.md)

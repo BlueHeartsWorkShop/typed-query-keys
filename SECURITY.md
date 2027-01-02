@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the current `0.1.x` release series.
+Security fixes are provided for the current `0.2.x` release series.
 
 ## Reporting a vulnerability
 
@@ -18,7 +18,7 @@ If GitHub does not offer the private report form, open an issue asking for a pri
 
 ### 지원 버전
 
-현재 `0.1.x` 릴리스 계열에 보안 수정 사항을 제공합니다.
+현재 `0.2.x` 릴리스 계열에 보안 수정 사항을 제공합니다.
 
 ### 취약점 제보
 
