@@ -287,4 +287,12 @@ describe('parseQueryKeysYaml edge syntax', () => {
   ])('reads the plain value %s', (raw, expected) => {
     expect(parseQueryKeysYaml(`namespaces:\n  a:\n    topic: ${raw}\n`).namespaces.a?.topic).toBe(expected)
   })
+
+  it('accepts a single document with markers', () => {
+    expect(parseQueryKeysYaml('\uFEFF---\nnamespaces:\n  a:\n    topic: x\n...\n').namespaces.a?.topic).toBe('x')
+  })
+
+  it.each(['namespaces: {}\n---\n', '---\n---\n', '---\n...\n'])('rejects a second document after %j', (head) => {
+    expect(() => parseQueryKeysYaml(`${head}namespaces: {}\n`)).toThrow('Multiple YAML documents')
+  })
 })

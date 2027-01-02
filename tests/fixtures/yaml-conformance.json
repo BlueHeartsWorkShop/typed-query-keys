@@ -1,0 +1,230 @@
+{
+  "generator": "Ruby Psych 5.3.1 (YAML.safe_load)",
+  "cases": [
+    {
+      "yaml": "namespaces:\n  a:\n    topic: \"x # y\"\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "x # y"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: 'x # y'\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "x # y"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: Hello, 'twas nice # c\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "Hello, 'twas nice"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: see [ 'x # c\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "see [ 'x"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: say \"hi # there\"\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "say \"hi"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: Bob's # note\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "Bob's"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: a, b\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "a, b"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: x [y], {z}\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "x [y], {z}"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: ticker:btc\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "ticker:btc"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: a#b\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "a#b"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: 'it''s'\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "it's"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: \"a\\tb\"\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "a\tb"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    topic: a, 'b' # c\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "a, 'b'"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    keys:\n      all: {static: [a, b]}\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "keys": {
+              "all": {
+                "static": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    keys:\n      all: {static: ['r # s', \"t, # u\"]}\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "keys": {
+              "all": {
+                "static": [
+                  "r # s",
+                  "t, # u"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    keys:\n      all: {static: [say \"a, b\"]}\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "keys": {
+              "all": {
+                "static": [
+                  "say \"a",
+                  "b\""
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    keys:\n      all: {static: [Bob's, x]}\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "keys": {
+              "all": {
+                "static": [
+                  "Bob's",
+                  "x"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "yaml": "---\nnamespaces:\n  a:\n    topic: x\n...\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "topic": "x"
+          }
+        }
+      }
+    },
+    {
+      "yaml": "namespaces:\n  a:\n    keys:\n      all:\n        static:\n        - 'x # y'\n        - b\n",
+      "expected": {
+        "namespaces": {
+          "a": {
+            "keys": {
+              "all": {
+                "static": [
+                  "x # y",
+                  "b"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
